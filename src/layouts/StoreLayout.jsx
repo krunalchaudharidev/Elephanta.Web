@@ -176,7 +176,7 @@ export default function StoreLayout() {
                 onClick={() => setShopMenuOpen(true)}
                 className={`inline-flex items-center gap-1 border-b-2 pb-1 transition-colors ${isShopSection ? 'border-[#A37E58] text-[#A37E58]' : 'border-transparent hover:text-[#A37E58]'}`}
               >
-                Shop
+                SHOP
                 <svg className={`h-3 w-3 transition-transform ${shopMenuOpen ? 'rotate-180' : ''}`} viewBox="0 0 12 12" fill="none" aria-hidden="true">
                   <path d="m2 4 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
                 </svg>

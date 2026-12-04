@@ -37,6 +37,13 @@ const ImageIcon = (p) => (
   </Svg>
 );
 
+const PackageIcon = (p) => (
+  <Svg {...p}>
+    <path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3z" />
+    <path d="M12 12 3.5 7.5M12 12v9m0-9 8.5-4.5" />
+  </Svg>
+);
+
 const CircleHelp = (p) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -179,6 +186,10 @@ const ProductDetails = () => {
   const [activeTab, setActiveTab] = useState("general");
   const [isActive, setIsActive] = useState(true);
   const [isCategoryActive, setIsCategoryActive] = useState(true);
+  const [basicErrors, setBasicErrors] = useState({});
+  const [descriptionErrors, setDescriptionErrors] = useState({});
+  const [pricingErrors, setPricingErrors] = useState({});
+  const [inventoryErrors, setInventoryErrors] = useState({});
 
   const [product, setProduct] = useState({
     id: null,
@@ -194,6 +205,10 @@ const ProductDetails = () => {
     stockQuantity: 0,
     reservedQuantity: 0,
     weight: 0,
+    packageLength: 0,
+    packageBreadth: 0,
+    packageHeight: 0,
+    grossWeight: 0,
     isFeatured: false,
     useCommonFaqs: false,
     metaTitle: "",
@@ -225,6 +240,7 @@ const ProductDetails = () => {
   const [images, setImages] = useState([]);
   const [deletedImageIds, setDeletedImageIds] = useState([]);
   const [isSavingImages, setIsSavingImages] = useState(false);
+  const [shipmentErrors, setShipmentErrors] = useState({});
 
   const [faqs, setFaqs] = useState([
     {
@@ -316,6 +332,10 @@ const ProductDetails = () => {
           stockQuantity: res?.stockQuantity ?? res?.StockQuantity ?? 0,
           reservedQuantity: res?.reservedQuantity ?? res?.ReservedQuantity ?? 0,
           soldQuantity: res?.soldQuantity ?? res?.SoldQuantity ?? 0,
+          packageLength: res?.packageLength ?? res?.PackageLength ?? 0,
+          packageBreadth: res?.packageBreadth ?? res?.PackageBreadth ?? 0,
+          packageHeight: res?.packageHeight ?? res?.PackageHeight ?? 0,
+          grossWeight: res?.grossWeight ?? res?.GrossWeight ?? 0,
           isFeatured: res?.isFeatured ?? res?.IsFeatured ?? false,
           useCommonFaqs: res?.useCommonFaqs ?? res?.UseCommonFaqs ?? false,
           // keep category name for display
@@ -467,7 +487,48 @@ const ProductDetails = () => {
   // - faqs: updates faqs array
   // -----------------------------------------
 
+  const getBasicFieldError = (field, value) => {
+    if (String(value ?? '').trim()) return ''
+    return {
+      name: 'Product Name is required',
+      sku: 'SKU is required',
+      categoryId: 'Category is required',
+    }[field]
+  }
+
+  const getDescriptionFieldError = (field, value) => {
+    const content = String(value ?? '')
+    const hasContent = field === 'description'
+      ? content.replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|&#xA0;/gi, '').trim()
+      : content.trim()
+    return hasContent ? '' : `${field === 'shortDescription' ? 'Short Description' : 'Full Description'} is required`
+  }
+
+  const handleDescriptionChange = (field, value) => {
+    updateProduct(field, value)
+    setDescriptionErrors((prev) => {
+      if (!prev[field]) return prev
+      return { ...prev, [field]: getDescriptionFieldError(field, value) }
+    })
+  }
+
+  const handleBasicFieldChange = (field, value) => {
+    updateProduct(field, value)
+    setBasicErrors((prev) => {
+      if (!prev[field]) return prev
+      return { ...prev, [field]: getBasicFieldError(field, value) }
+    })
+  }
+
   const handleSaveBasic = async () => {
+    const errors = {
+      name: getBasicFieldError('name', product.name),
+      sku: getBasicFieldError('sku', product.sku),
+      categoryId: getBasicFieldError('categoryId', categoryId),
+    }
+    setBasicErrors(errors)
+    if (Object.values(errors).some(Boolean)) return
+
     const id = product?.id ?? routeId
     if (!id) {
       alert('Product id is required to update.')
@@ -491,6 +552,13 @@ const ProductDetails = () => {
   }
 
   const handleSaveDescriptions = async () => {
+    const errors = {
+      shortDescription: getDescriptionFieldError('shortDescription', product.shortDescription),
+      description: getDescriptionFieldError('description', product.description),
+    }
+    setDescriptionErrors(errors)
+    if (Object.values(errors).some(Boolean)) return
+
     const id = product?.id ?? routeId
     if (!id) {
       alert('Product id is required to update.')
@@ -592,7 +660,21 @@ const ProductDetails = () => {
     }
   }
 
+  const getPriceError = (value) => {
+    if (value === '' || value === null || value === undefined) {
+      return 'Price is required'
+    }
+    if (!Number.isFinite(Number(value)) || Number(value) <= 0) {
+      return 'Price must be greater than 0'
+    }
+    return ''
+  }
+
   const handleSavePricing = async () => {
+    const priceError = getPriceError(product.price)
+    setPricingErrors({ price: priceError })
+    if (priceError) return
+
     const id = product?.id ?? routeId
     if (!id) {
       alert('Product id is required to update.')
@@ -612,7 +694,74 @@ const ProductDetails = () => {
     }
   }
 
+  const handlePriceChange = (value) => {
+    const price = value === '' ? '' : Number(value)
+    updateProduct('price', price)
+    setPricingErrors((prev) => prev.price ? { ...prev, price: getPriceError(price) } : prev)
+  }
+
+  const getShipmentFieldError = (value, label) => {
+    if (value === '' || value === null || value === undefined) {
+      return `${label} is required`
+    }
+    if (!Number.isFinite(Number(value)) || Number(value) <= 0) {
+      return `${label} must be greater than 0`
+    }
+    return ''
+  }
+
+  const handleShipmentFieldChange = (field, label, value) => {
+    const numericValue = value === '' ? '' : Number(value)
+    updateProduct(field, numericValue)
+    setShipmentErrors((prev) => {
+      if (!prev[field]) return prev
+      return { ...prev, [field]: getShipmentFieldError(numericValue, label) }
+    })
+  }
+
+  const handleSaveShipment = async () => {
+    const id = product?.id ?? routeId
+    if (!id) {
+      alert('Product id is required to update.')
+      return
+    }
+
+    const errors = {
+      packageLength: getShipmentFieldError(product.packageLength, 'Package Length'),
+      packageBreadth: getShipmentFieldError(product.packageBreadth, 'Package Breadth'),
+      packageHeight: getShipmentFieldError(product.packageHeight, 'Package Height'),
+      grossWeight: getShipmentFieldError(product.grossWeight, 'Gross Weight'),
+    }
+    setShipmentErrors(errors)
+    if (Object.values(errors).some(Boolean)) {
+      return
+    }
+
+    const payload = {
+      packageLength: product.packageLength ?? 0,
+      packageBreadth: product.packageBreadth ?? 0,
+      packageHeight: product.packageHeight ?? 0,
+      grossWeight: product.grossWeight ?? 0,
+    }
+
+    try {
+      await apiUpdateProduct(id, payload)
+      setProduct((prev) => ({ ...prev, ...payload }))
+    } catch (e) {
+      alert(e?.message || 'Failed to save shipment details')
+    }
+  }
+
   const handleSaveInventory = async () => {
+    const stockQuantity = product.stockQuantity
+    const stockQuantityError = stockQuantity === '' || stockQuantity === null || stockQuantity === undefined
+      ? 'Stock Quantity is required'
+      : !Number.isFinite(Number(stockQuantity))
+        ? 'Enter a valid Stock Quantity'
+        : ''
+    setInventoryErrors({ stockQuantity: stockQuantityError })
+    if (stockQuantityError) return
+
     const id = product?.id ?? routeId
     if (!id) {
       alert('Product id is required to update.')
@@ -620,7 +769,7 @@ const ProductDetails = () => {
     }
 
     const payload = {
-      stockQuantity: product.stockQuantity ?? 0,
+      stockQuantity: Number(stockQuantity),
       isFeatured: Boolean(product.isFeatured),
       isActive: Boolean(isActive),
     }
@@ -724,6 +873,11 @@ const ProductDetails = () => {
       label: "FAQs",
       icon: CircleHelp,
     },
+    {
+      id: "shipment",
+      label: "Shipment",
+      icon: PackageIcon,
+    },
   ];
 
   return (
@@ -775,12 +929,14 @@ const ProductDetails = () => {
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
 
                   <FormField label="Product Name" required className="md:col-span-2">
-                    <input value={product.name} onChange={(e) => updateProduct("name", e.target.value)} className={inputClass} />
+                    <input value={product.name} onChange={(e) => handleBasicFieldChange("name", e.target.value)} className={`${inputClass} ${basicErrors.name ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(basicErrors.name)} />
+                    {basicErrors.name && <p className="mt-1.5 text-sm text-red-500">{basicErrors.name}</p>}
                   </FormField>
 
 
                   <FormField label="SKU" required>
-                    <input value={product.sku} onChange={(e) => updateProduct("sku", e.target.value)} className={inputClass} />
+                    <input value={product.sku} onChange={(e) => handleBasicFieldChange("sku", e.target.value)} className={`${inputClass} ${basicErrors.sku ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(basicErrors.sku)} />
+                    {basicErrors.sku && <p className="mt-1.5 text-sm text-red-500">{basicErrors.sku}</p>}
                   </FormField>
 
 
@@ -799,23 +955,28 @@ const ProductDetails = () => {
                   </FormField>
 
 
-                  <FormField label="Category" className="md:col-span-2">
+                  <FormField label="Category" required className="md:col-span-2">
 
                     <select
                       value={categoryId}
                       onChange={(e) => {
                         const id = e.target.value;
                         setCategoryId(id);
+                        setBasicErrors((prev) => prev.categoryId
+                          ? { ...prev, categoryId: getBasicFieldError('categoryId', id) }
+                          : prev);
                         const sel = categories.find((c) => String(c.id ?? c.Id) === String(id));
                         updateProduct("category", sel?.name ?? sel?.Name ?? "");
                       }}
-                      className={selectClass}
+                      className={`${selectClass} ${basicErrors.categoryId ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`}
+                      aria-invalid={Boolean(basicErrors.categoryId)}
                     >
                       <option value="">— None —</option>
                       {categories.map((c) => (
                         <option key={c.id ?? c.Id} value={c.id ?? c.Id}>{c.name ?? c.Name}</option>
                       ))}
                     </select>
+                    {basicErrors.categoryId && <p className="mt-1.5 text-sm text-red-500">{basicErrors.categoryId}</p>}
 
                   </FormField>
                   
@@ -916,7 +1077,8 @@ const ProductDetails = () => {
 
                       </div>
 
-                      <textarea rows={3} maxLength={200} value={product.shortDescription} onChange={(e) => updateProduct("shortDescription", e.target.value)} className={`${inputClass} resize-none`} />
+                      <textarea rows={3} maxLength={200} value={product.shortDescription} onChange={(e) => handleDescriptionChange("shortDescription", e.target.value)} className={`${inputClass} resize-none ${descriptionErrors.shortDescription ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(descriptionErrors.shortDescription)} />
+                      {descriptionErrors.shortDescription && <p className="mt-1.5 text-sm text-red-500">{descriptionErrors.shortDescription}</p>}
 
                     </div>
 
@@ -927,7 +1089,8 @@ const ProductDetails = () => {
 
                       <label className="mb-1.5 block text-sm font-medium text-slate-700">Full Description<span className="text-red-500"> *</span></label>
 
-                        <RichTextEditor value={product.description} onChange={(v) => updateProduct('description', v)} maxLength={5000} rows={8} />
+                        <RichTextEditor value={product.description} onChange={(v) => handleDescriptionChange('description', v)} maxLength={5000} rows={8} hasError={Boolean(descriptionErrors.description)} />
+                        {descriptionErrors.description && <p className="mt-1.5 text-sm text-red-500">{descriptionErrors.description}</p>}
 
                     </div>
 
@@ -1166,6 +1329,43 @@ const ProductDetails = () => {
 
 
               {/* =====================================================
+                  SHIPMENT
+              ====================================================== */}
+
+              {activeTab === "shipment" && (
+                <div className="p-5">
+                  <div className="rounded-xl border border-slate-200 p-5">
+                    <h2 className="mb-5 font-semibold text-slate-900">Shipment Details</h2>
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                      <FormField label="Package Length" required>
+                        <input type="number" min="0" step="any" value={product.packageLength} onChange={(e) => handleShipmentFieldChange("packageLength", "Package Length", e.target.value)} className={`${inputClass} ${shipmentErrors.packageLength ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(shipmentErrors.packageLength)} />
+                        {shipmentErrors.packageLength && <p className="mt-1.5 text-sm text-red-500">{shipmentErrors.packageLength}</p>}
+                      </FormField>
+                      <FormField label="Package Breadth" required>
+                        <input type="number" min="0" step="any" value={product.packageBreadth} onChange={(e) => handleShipmentFieldChange("packageBreadth", "Package Breadth", e.target.value)} className={`${inputClass} ${shipmentErrors.packageBreadth ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(shipmentErrors.packageBreadth)} />
+                        {shipmentErrors.packageBreadth && <p className="mt-1.5 text-sm text-red-500">{shipmentErrors.packageBreadth}</p>}
+                      </FormField>
+                      <FormField label="Package Height" required>
+                        <input type="number" min="0" step="any" value={product.packageHeight} onChange={(e) => handleShipmentFieldChange("packageHeight", "Package Height", e.target.value)} className={`${inputClass} ${shipmentErrors.packageHeight ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(shipmentErrors.packageHeight)} />
+                        {shipmentErrors.packageHeight && <p className="mt-1.5 text-sm text-red-500">{shipmentErrors.packageHeight}</p>}
+                      </FormField>
+                      <FormField label="Gross Weight" required>
+                        <input type="number" min="0" step="any" value={product.grossWeight} onChange={(e) => handleShipmentFieldChange("grossWeight", "Gross Weight", e.target.value)} className={`${inputClass} ${shipmentErrors.grossWeight ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(shipmentErrors.grossWeight)} />
+                        {shipmentErrors.grossWeight && <p className="mt-1.5 text-sm text-red-500">{shipmentErrors.grossWeight}</p>}
+                      </FormField>
+                    </div>
+                    <div className="mt-5 flex justify-end">
+                      <button type="button" onClick={handleSaveShipment} className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+
+              {/* =====================================================
                   PRICING & INVENTORY
               ====================================================== */}
 
@@ -1189,9 +1389,10 @@ const ProductDetails = () => {
 
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">₹</span>
 
-                            <input type="number" value={product.price} onChange={(e) => updateProduct("price", Number(e.target.value))} className={`${inputClass} pl-8`} />
+                            <input type="number" required value={product.price} onChange={(e) => handlePriceChange(e.target.value)} className={`${inputClass} pl-8 ${pricingErrors.price ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`} aria-invalid={Boolean(pricingErrors.price)} />
 
                           </div>
+                          {pricingErrors.price && <p className="mt-1.5 text-sm text-red-500">{pricingErrors.price}</p>}
 
                         </FormField>
 
@@ -1229,7 +1430,24 @@ const ProductDetails = () => {
 
                         <FormField label="Stock Quantity" required>
 
-                          <input type="number" value={product.stockQuantity} onChange={(e) => updateProduct("stockQuantity", Number(e.target.value))} className={inputClass} />
+                          <input
+                            type="number"
+                            required
+                            value={product.stockQuantity}
+                            onChange={(e) => {
+                              const value = e.target.value === '' ? '' : Number(e.target.value)
+                              updateProduct("stockQuantity", value)
+                              setInventoryErrors((prev) => prev.stockQuantity
+                                ? {
+                                    ...prev,
+                                    stockQuantity: value === '' ? 'Stock Quantity is required' : '',
+                                  }
+                                : prev)
+                            }}
+                            className={`${inputClass} ${inventoryErrors.stockQuantity ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : ''}`}
+                            aria-invalid={Boolean(inventoryErrors.stockQuantity)}
+                          />
+                          {inventoryErrors.stockQuantity && <p className="mt-1.5 text-sm text-red-500">{inventoryErrors.stockQuantity}</p>}
 
                         </FormField>
                         

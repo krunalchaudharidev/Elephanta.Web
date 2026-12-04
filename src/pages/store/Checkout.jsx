@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import RemoteImage from '../../components/store/RemoteImage'
+import PhoneNumberInput from '../../components/store/PhoneNumberInput'
 import {
   applyCartCoupon,
   getCartSessionId,
@@ -137,7 +138,7 @@ function Field({ label, name, value, onChange, required, ...props }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-2 block text-xs font-medium text-[#353a35]">
-        {label}{required && <span className="ml-1 text-[#a77b4c]">*</span>}
+        {label}{required && <span className="ml-1 text-red-600">*</span>}
       </label>
       <input
         id={id}
@@ -156,7 +157,7 @@ function SelectField({ id, label, value, onChange, children }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-2 block text-xs font-medium text-[#353a35]">
-        {label}<span className="ml-1 text-[#a77b4c]">*</span>
+        {label}<span className="ml-1 text-red-600">*</span>
       </label>
       <div className="relative">
         <select
@@ -380,6 +381,11 @@ export default function Checkout() {
   function handleAddressChange(event) {
     const { name, value } = event.target
     setAddress((current) => ({ ...current, [name]: value }))
+    setOrderMessage('')
+  }
+
+  function handlePhoneChange(phone) {
+    setAddress((current) => ({ ...current, phone }))
     setOrderMessage('')
   }
 
@@ -673,7 +679,7 @@ export default function Checkout() {
                             <p className="text-sm font-medium text-[#353a35] sm:col-span-2">Contact details</p>
                             <Field label="Full Name" name="fullName" value={address.fullName} onChange={handleAddressChange} placeholder="Enter your full name" autoComplete="name" required maxLength={100} />
                             <Field label="Email Address" name="email" type="email" value={address.email} onChange={handleAddressChange} placeholder="you@example.com" autoComplete="email" required maxLength={254} />
-                            <Field label="Phone Number" name="phone" type="tel" value={address.phone} onChange={handleAddressChange} placeholder="+91 00000 00000" autoComplete="tel" required maxLength={15} pattern="[0-9+\\s()-]{7,15}" />
+                            <PhoneNumberInput value={address.phone} onValueChange={handlePhoneChange} required />
                           </div>
                           <button
                             type="button"
@@ -694,7 +700,7 @@ export default function Checkout() {
                           <div className="grid gap-4 sm:grid-cols-2">
                             <Field label="Full Name" name="fullName" value={address.fullName} onChange={handleAddressChange} placeholder="Enter your full name" autoComplete="name" required maxLength={100} />
                             <Field label="Email Address" name="email" type="email" value={address.email} onChange={handleAddressChange} placeholder="you@example.com" autoComplete="email" required maxLength={254} />
-                            <Field label="Phone Number" name="phone" type="tel" value={address.phone} onChange={handleAddressChange} placeholder="+91 00000 00000" autoComplete="tel" required maxLength={15} pattern="[0-9+\\s()-]{7,15}" />
+                            <PhoneNumberInput value={address.phone} onValueChange={handlePhoneChange} required />
                             <Field label="Address Line 1" name="address1" value={address.address1} onChange={handleAddressChange} placeholder="House No, Building Name" autoComplete="address-line1" required maxLength={200} />
                             <Field label="Address Line 2" name="address2" value={address.address2} onChange={handleAddressChange} placeholder="Apartment, Floor, Landmark" autoComplete="address-line2" maxLength={200} />
                             <SelectField id="checkout-country" label="Country" value={address.country} onChange={handleAddressChange}>
@@ -803,8 +809,14 @@ export default function Checkout() {
                   </div>
 
                   <div className="mt-2 space-y-4 border-t border-[#e9e1d7] py-5 text-xs">
-                    <div className="flex justify-between gap-3"><span className="text-[#77756e]">Subtotal ({items.reduce((sum, item) => sum + item.quantity, 0)} items)</span><span>{formatPrice(subtotal)}</span></div>
-                    <div className="flex justify-between gap-3"><span className="text-[#77756e]">Shipping</span><span className="font-medium text-green-700">{shipping === 0 ? 'FREE' : formatPrice(shipping)}</span></div>
+                    <div className="flex justify-between gap-3"><span className="text-[#77756e]">Subtotal ({items.reduce((sum, item) => sum + item.quantity, 0)} items)</span><span className="font-medium">{formatPrice(subtotal)}</span></div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-[#77756e]">
+                        Shipping
+                        <span className="mt-1 block text-[10px]">Based on delivery postcode</span>
+                      </span>
+                      <span className="font-medium">{shipping === 0 ? <span className="text-[#548365]">FREE</span> : formatPrice(shipping)}</span>
+                    </div>
                     {discount > 0 && (
                       <div className="flex justify-between gap-3 text-green-700">
                         <span>

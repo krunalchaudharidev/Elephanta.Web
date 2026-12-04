@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { Calendar } from '../ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import ProfileField, { inputClass } from './ProfileField'
+import PhoneNumberInput, { getPhoneNumberDigits } from './PhoneNumberInput'
+import ProfileField, { inputClass, labelClass } from './ProfileField'
 
 function parseDateValue(value) {
   if (!value) return undefined
@@ -37,6 +38,11 @@ export default function PersonalInformation() {
     setErrors((current) => ({ ...current, [name]: '' }))
   }
 
+  function updatePhoneNumber(phoneNumber) {
+    setProfile((current) => ({ ...current, phoneNumber }))
+    setErrors((current) => ({ ...current, phoneNumber: '' }))
+  }
+
   function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = {}
@@ -48,7 +54,7 @@ export default function PersonalInformation() {
     }
     if (!profile.phoneNumber.trim()) {
       nextErrors.phoneNumber = 'This field is required.'
-    } else if (!/^\+?[0-9\- ]{7,20}$/.test(profile.phoneNumber.trim())) {
+    } else if (getPhoneNumberDigits(profile.phoneNumber).length !== 10) {
       nextErrors.phoneNumber = 'Enter a valid phone number.'
     }
 
@@ -106,10 +112,16 @@ export default function PersonalInformation() {
             </PopoverContent>
           </Popover>
         </ProfileField>
-        <ProfileField label="Phone Number" htmlFor="profile-phoneNumber" required>
-          <input id="profile-phoneNumber" className={inputClass} name="phoneNumber" type="tel" value={profile.phoneNumber} onChange={update} placeholder="+91 98765 43210" autoComplete="tel" maxLength={20} required aria-invalid={Boolean(errors.phoneNumber)} aria-describedby={errors.phoneNumber ? 'profile-phoneNumber-error' : undefined} />
-          {errors.phoneNumber && <p id="profile-phoneNumber-error" role="alert" className="mt-1 text-xs text-red-600">{errors.phoneNumber}</p>}
-        </ProfileField>
+        <PhoneNumberInput
+          id="profile-phoneNumber"
+          name="phoneNumber"
+          value={profile.phoneNumber}
+          onValueChange={updatePhoneNumber}
+          required
+          labelClassName={labelClass}
+          inputClassName={inputClass}
+          error={errors.phoneNumber}
+        />
         <ProfileField label="Gender" htmlFor="profile-gender">
           <div className="relative">
             <select id="profile-gender" className={`${inputClass} appearance-none pr-10`} name="gender" value={profile.gender} onChange={update}>

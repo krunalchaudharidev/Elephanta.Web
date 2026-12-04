@@ -44,6 +44,7 @@ export default function OfferDetails() {
   const [deletedImageIds, setDeletedImageIds] = useState([])
   const [isSavingImages, setIsSavingImages] = useState(false)
   const [savingGeneral, setSavingGeneral] = useState(false)
+  const [generalErrors, setGeneralErrors] = useState({})
 
   const isOfferExpired = (() => {
     const end = offer?.endDate
@@ -54,6 +55,24 @@ export default function OfferDetails() {
   })()
 
   // use toDateTimeLocalIST from utils/date
+
+  const getGeneralFieldError = (field, value) => {
+    const labels = {
+      name: 'Name',
+      code: 'Code',
+      discountValue: 'Discount Value',
+      startDate: 'Start Date',
+      endDate: 'End Date',
+    }
+    return String(value ?? '').trim() ? '' : `${labels[field]} is required`
+  }
+
+  const handleRequiredFieldChange = (field, value) => {
+    setOffer((prev) => ({ ...prev, [field]: value }))
+    setGeneralErrors((prev) => prev[field]
+      ? { ...prev, [field]: getGeneralFieldError(field, value) }
+      : prev)
+  }
 
   useEffect(() => {
     setTitle(offer?.name || 'Offer Details')
@@ -221,11 +240,13 @@ export default function OfferDetails() {
             {activeTab === 'general' && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <FormField label="Name" required className="md:col-span-2">
-                  <input value={offer.name} onChange={(e) => setOffer((p) => ({ ...p, name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                  <input value={offer.name} onChange={(e) => handleRequiredFieldChange('name', e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm ${generalErrors.name ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : 'border-slate-200'}`} aria-invalid={Boolean(generalErrors.name)} required />
+                  {generalErrors.name && <p className="mt-1.5 text-sm text-red-500">{generalErrors.name}</p>}
                 </FormField>
 
                 <FormField label="Code" required>
-                  <input value={offer.code} onChange={(e) => setOffer((p) => ({ ...p, code: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                  <input value={offer.code} onChange={(e) => handleRequiredFieldChange('code', e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm ${generalErrors.code ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : 'border-slate-200'}`} aria-invalid={Boolean(generalErrors.code)} required />
+                  {generalErrors.code && <p className="mt-1.5 text-sm text-red-500">{generalErrors.code}</p>}
                 </FormField>
 
                 <FormField label="Description" className="md:col-span-2">
@@ -239,8 +260,9 @@ export default function OfferDetails() {
                   </select>
                 </FormField>
 
-                <FormField label="Discount Value">
-                  <input type="number" step="0.01" value={offer.discountValue} onChange={(e) => setOffer((p) => ({ ...p, discountValue: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                <FormField label="Discount Value" required>
+                  <input type="number" step="0.01" value={offer.discountValue ?? ''} onChange={(e) => handleRequiredFieldChange('discountValue', e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm ${generalErrors.discountValue ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : 'border-slate-200'}`} aria-invalid={Boolean(generalErrors.discountValue)} required />
+                  {generalErrors.discountValue && <p className="mt-1.5 text-sm text-red-500">{generalErrors.discountValue}</p>}
                 </FormField>
 
                 <FormField label="Minimum Order Amount">
@@ -251,12 +273,14 @@ export default function OfferDetails() {
                   <input type="number" step="0.01" value={offer.maximumDiscountAmount ?? ''} onChange={(e) => setOffer((p) => ({ ...p, maximumDiscountAmount: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
                 </FormField>
 
-                <FormField label="Start Date">
-                  <input type="datetime-local" value={offer.startDate} onChange={(e) => setOffer((p) => ({ ...p, startDate: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                <FormField label="Start Date" required>
+                  <input type="datetime-local" value={offer.startDate} onChange={(e) => handleRequiredFieldChange('startDate', e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm ${generalErrors.startDate ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : 'border-slate-200'}`} aria-invalid={Boolean(generalErrors.startDate)} required />
+                  {generalErrors.startDate && <p className="mt-1.5 text-sm text-red-500">{generalErrors.startDate}</p>}
                 </FormField>
 
-                <FormField label="End Date">
-                  <input type="datetime-local" value={offer.endDate} onChange={(e) => setOffer((p) => ({ ...p, endDate: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                <FormField label="End Date" required>
+                  <input type="datetime-local" value={offer.endDate} onChange={(e) => handleRequiredFieldChange('endDate', e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm ${generalErrors.endDate ? 'border-red-500 focus:border-red-500 focus:ring-red-100' : 'border-slate-200'}`} aria-invalid={Boolean(generalErrors.endDate)} required />
+                  {generalErrors.endDate && <p className="mt-1.5 text-sm text-red-500">{generalErrors.endDate}</p>}
                 </FormField>
 
                 <FormField label="Usage Limit">
@@ -284,6 +308,16 @@ export default function OfferDetails() {
                 <div className="md:col-span-2 flex justify-end gap-2 mt-4">
                   <button onClick={async () => {
                     if (savingGeneral) return
+                    const errors = {
+                      name: getGeneralFieldError('name', offer.name),
+                      code: getGeneralFieldError('code', offer.code),
+                      discountValue: getGeneralFieldError('discountValue', offer.discountValue),
+                      startDate: getGeneralFieldError('startDate', offer.startDate),
+                      endDate: getGeneralFieldError('endDate', offer.endDate),
+                    }
+                    setGeneralErrors(errors)
+                    if (Object.values(errors).some(Boolean)) return
+
                     try {
                       setSavingGeneral(true)
                       const payload = {

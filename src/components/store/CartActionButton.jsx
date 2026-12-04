@@ -22,6 +22,7 @@ export default function CartActionButton({
   className,
   iconSize = 17,
   showCartQuantity = false,
+  compactOnMobile = false,
   allowRemove = false,
   removePlacement = 'inline',
   productName,
@@ -109,10 +110,20 @@ export default function CartActionButton({
         className={`${className ?? ''}${isInlineRemove ? ' min-w-0 flex-1' : ''}`}
       >
         <ShoppingCart size={iconSize} />
-        {label}
+        {compactOnMobile ? (
+          <>
+            <span className="sm:hidden">
+              {label === 'Add to Cart' ? 'Add' : label === 'Update Cart' ? 'Update' : label}
+            </span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        ) : label}
         {showCartQuantity && cartItem && (
           <span className="ml-1 rounded-full bg-white/15 px-2 py-1 text-[9px]">
-            In cart: {cartItem.quantity}
+            {compactOnMobile && <span className="sm:hidden">{cartItem.quantity}</span>}
+            <span className={compactOnMobile ? 'hidden sm:inline' : ''}>
+              In cart: {cartItem.quantity}
+            </span>
           </span>
         )}
       </button>

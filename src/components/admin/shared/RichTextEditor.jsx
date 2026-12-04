@@ -11,6 +11,7 @@ export default function RichTextEditor({
   minHeight = 300,
   placeholder = "Write your content...",
   className = "",
+  hasError = false,
 }) {
   const editorRef = useRef(null);
   const selectionRangeRef = useRef(null);
@@ -139,7 +140,7 @@ export default function RichTextEditor({
   return (
     <div className={`w-full ${className}`}>
       {/* Main container */}
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className={`overflow-hidden rounded-lg border bg-white ${hasError ? "border-red-500" : "border-slate-200"}`}>
         {/* Header / Mode switch */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2">
           {/* Toolbar */}
@@ -320,6 +321,7 @@ export default function RichTextEditor({
             suppressContentEditableWarning
             onInput={handleInput}
             data-placeholder={placeholder}
+            aria-invalid={hasError}
             className="prose prose-sm max-w-none overflow-y-auto px-4 py-3 text-sm text-slate-700 outline-none"
             style={{
               minHeight: `${minHeight}px`,
@@ -333,6 +335,7 @@ export default function RichTextEditor({
             value={html}
             onChange={handleCodeChange}
             spellCheck={false}
+            aria-invalid={hasError}
             className="block w-full resize-y border-0 bg-slate-950 px-4 py-4 font-mono text-sm leading-6 text-slate-100 outline-none"
             style={{
               minHeight: `${minHeight}px`,

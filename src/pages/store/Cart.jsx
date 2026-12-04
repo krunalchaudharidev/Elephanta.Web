@@ -610,7 +610,10 @@ export default function Cart() {
                   <span className="font-medium">{formatPrice(subtotal)}</span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-[#827b72]">Shipping</span>
+                  <span className="text-[#827b72]">
+                    Shipping
+                    <span className="mt-1 block text-[10px]">Based on delivery postcode</span>
+                  </span>
                   <span className="font-medium">{shipping === 0 ? <span className="text-[#548365]">FREE</span> : formatPrice(shipping)}</span>
                 </div>
                 {discount > 0 && (

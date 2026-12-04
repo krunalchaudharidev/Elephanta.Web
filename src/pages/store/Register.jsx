@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Phone, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import PhoneNumberInput from '../../components/store/PhoneNumberInput'
 import { register, saveCustomerAuth } from '../../services/authapi'
 
 const inputClass = 'h-11 w-full rounded-md border border-[#DEDCD6] bg-white px-3.5 text-sm text-[#183129] outline-none transition placeholder:text-[#A0A49F] focus:border-[#A77B4C] focus:ring-2 focus:ring-[#A77B4C]/10'
@@ -32,6 +33,12 @@ export default function StoreRegister() {
       [name]: '',
       ...(name === 'password' ? { confirmPassword: '' } : {}),
     }))
+    setError('')
+  }
+
+  function handlePhoneNumberChange(phoneNumber) {
+    setForm((current) => ({ ...current, phoneNumber }))
+    setErrors((current) => ({ ...current, phoneNumber: '' }))
     setError('')
   }
 
@@ -70,7 +77,7 @@ export default function StoreRegister() {
     }
     if (!form.phoneNumber.trim()) {
       nextErrors.phoneNumber = 'This field is required.'
-    } else if (!/^\+?[0-9\- ]{7,20}$/.test(form.phoneNumber.trim())) {
+    } else if (form.phoneNumber.replace(/\D/g, '').length !== 10) {
       nextErrors.phoneNumber = 'Enter a valid phone number.'
     }
     if (!form.password) {
@@ -165,14 +172,17 @@ export default function StoreRegister() {
               {errors.email && <p id="register-email-error" role="alert" className="mt-1 text-xs text-red-600">{errors.email}</p>}
             </div>
 
-            <div>
-              <label htmlFor="register-phoneNumber" className={labelClass}>Phone Number <span className="text-red-500">*</span></label>
-              <div className="relative">
-                <Phone size={17} strokeWidth={1.6} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B948D]" />
-                <input id="register-phoneNumber" name="phoneNumber" type="tel" autoComplete="tel" placeholder="Enter phone number" value={form.phoneNumber} onChange={handleChange} required maxLength={20} aria-invalid={Boolean(errors.phoneNumber)} aria-describedby={errors.phoneNumber ? 'register-phoneNumber-error' : undefined} className={`${inputClass} pl-10`} />
-              </div>
-              {errors.phoneNumber && <p id="register-phoneNumber-error" role="alert" className="mt-1 text-xs text-red-600">{errors.phoneNumber}</p>}
-            </div>
+            <PhoneNumberInput
+              id="register-phoneNumber"
+              name="phoneNumber"
+              value={form.phoneNumber}
+              onValueChange={handlePhoneNumberChange}
+              required
+              labelClassName={labelClass}
+              inputClassName={`${inputClass} pl-10`}
+              icon={<Phone size={17} strokeWidth={1.6} />}
+              error={errors.phoneNumber}
+            />
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>

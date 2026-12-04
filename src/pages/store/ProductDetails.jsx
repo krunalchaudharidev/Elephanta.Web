@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import RemoteImage from "../../components/store/RemoteImage";
 import ProductReviews from "../../components/store/ProductReviews";
@@ -16,6 +16,7 @@ import {
 } from "../../services/wishlistapi";
 import { getCartItemsForProducts, getCartSessionId } from "../../services/cartapi";
 import { getWebsiteSetting } from "../../services/websitesettingsapi";
+import { getCourierServiceability } from "../../services/orderapi";
 import {
   Heart,
   Star,
@@ -28,6 +29,9 @@ import {
   Plus,
   Check,
   Gem,
+  MapPin,
+  Eye,
+  X,
 } from "lucide-react";
 
 const formatPrice = (price) =>
@@ -36,6 +40,25 @@ const formatPrice = (price) =>
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(price);
+
+const formatShippingCharge = (price) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
+
+const formatEstimatedDeliveryDays = (value) => {
+  const days = String(value ?? "").trim();
+  if (!days) return "";
+  if (/^\d+$/.test(days)) return `${days}-${Number(days) + 1} days`;
+
+  const range = days.match(/^(\d+)\s*-\s*(\d+)$/);
+  if (range) return `${range[1]}-${range[2]} days`;
+
+  return /\bdays?$/i.test(days) ? days : `${days} days`;
+};
 
 const allowedDescriptionTags = new Set([
   "a",
@@ -117,6 +140,7 @@ export default function ProductDetails() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [activeImage, setActiveImage] = useState(0);
+  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(true);
@@ -126,9 +150,30 @@ export default function ProductDetails() {
   const [activeTab, setActiveTab] = useState("description");
   const [notification, setNotification] = useState("");
   const [freeShippingOnOrdersAbove, setFreeShippingOnOrdersAbove] = useState(2000);
+  const [deliveryPostcode, setDeliveryPostcode] = useState("");
+  const [serviceabilityLoading, setServiceabilityLoading] = useState(false);
+  const [serviceabilityError, setServiceabilityError] = useState("");
+  const [serviceabilityQuote, setServiceabilityQuote] = useState(null);
+  const serviceabilityRequestId = useRef(0);
   const [faqs, setFaqs] = useState([]);
   const [faqsLoading, setFaqsLoading] = useState(true);
   const [faqsError, setFaqsError] = useState("");
+
+  useEffect(() => {
+    if (!isImagePreviewOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsImagePreviewOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isImagePreviewOpen]);
+
   const handleReviewCountChange = useCallback((reviewCount) => {
     setProduct((current) =>
       current && current.reviewCount !== reviewCount
@@ -247,9 +292,15 @@ export default function ProductDetails() {
     let cancelled = false;
 
     async function loadProduct() {
+      serviceabilityRequestId.current += 1;
+      setDeliveryPostcode("");
+      setServiceabilityLoading(false);
+      setServiceabilityError("");
+      setServiceabilityQuote(null);
       setLoading(true);
       setLoadError("");
       setProduct(null);
+      setIsImagePreviewOpen(false);
       setActiveImage(0);
       setQuantity(1);
       try {
@@ -362,6 +413,78 @@ export default function ProductDetails() {
   const showNotification = (message) => {
     setNotification(message);
     window.setTimeout(() => setNotification(""), 2500);
+  };
+
+  const handleCheckDelivery = async () => {
+    if (!/^[1-9]\d{5}$/.test(deliveryPostcode)) {
+      setServiceabilityQuote(null);
+      setServiceabilityError("Enter a valid 6-digit pincode.");
+      return;
+    }
+
+    const requestId = ++serviceabilityRequestId.current;
+    setServiceabilityLoading(true);
+    setServiceabilityError("");
+    setServiceabilityQuote(null);
+    try {
+      const response = await getCourierServiceability({
+        deliveryPostcode: Number(deliveryPostcode),
+        cod: false,
+        weight: String(product.grossWeight ?? product.GrossWeight ?? 0),
+        length: Number(product.packageLength ?? product.PackageLength ?? 0),
+        breadth: Number(product.packageBreadth ?? product.PackageBreadth ?? 0),
+        height: Number(product.packageHeight ?? product.PackageHeight ?? 0),
+        mode: "SURFACE",
+      });
+      if (requestId !== serviceabilityRequestId.current) return;
+      const responseSuccess = response?.isSuccess ?? response?.IsSuccess;
+      if (responseSuccess === false) {
+        throw new Error(response?.message ?? response?.Message ?? "Courier service is unavailable for this pincode.");
+      }
+
+      const quote = response?.data ?? response?.Data ?? response;
+      const estimatedDays = quote?.estimatedDeliveryDays ?? quote?.EstimatedDeliveryDays;
+      const shippingCharge =
+        quote?.freightCharge ??
+        quote?.FreightCharge ??
+        quote?.rate ??
+        quote?.Rate;
+      if (estimatedDays == null && shippingCharge == null) {
+        throw new Error("Courier serviceability details were not returned.");
+      }
+
+      const numericShippingCharge =
+        shippingCharge == null ? null : Number(shippingCharge);
+      setServiceabilityQuote({
+        courierName: quote?.courierName ?? quote?.CourierName ?? "",
+        estimatedDeliveryDays: estimatedDays,
+        shippingCharge:
+          numericShippingCharge !== null && Number.isFinite(numericShippingCharge)
+            ? numericShippingCharge
+            : null,
+      });
+    } catch (error) {
+      if (requestId !== serviceabilityRequestId.current) return;
+      const errorMessage =
+        error?.body?.message ??
+        error?.body?.Message ??
+        (error?.body ? undefined : error?.message);
+      setServiceabilityError(
+        errorMessage || "Unable to check delivery for this pincode."
+      );
+    } finally {
+      if (requestId === serviceabilityRequestId.current) {
+        setServiceabilityLoading(false);
+      }
+    }
+  };
+
+  const handleDeliveryPostcodeChange = (event) => {
+    serviceabilityRequestId.current += 1;
+    setServiceabilityLoading(false);
+    setDeliveryPostcode(event.target.value.replace(/\D/g, "").slice(0, 6));
+    setServiceabilityError("");
+    setServiceabilityQuote(null);
   };
 
   const handleWishlistToggle = async () => {
@@ -501,6 +624,18 @@ export default function ProductDetails() {
                 />
               </button>
 
+              {currentImage && (
+                <button
+                  type="button"
+                  onClick={() => setIsImagePreviewOpen(true)}
+                  aria-label="View product image"
+                  title="View image"
+                  className="absolute right-4 top-16 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#252b27] shadow-sm transition hover:bg-white hover:text-[#a78051]"
+                >
+                  <Eye size={20} />
+                </button>
+              )}
+
               {product.images.length > 1 && <button
                 onClick={() => changeImage(-1)}
                 aria-label="Previous product image"
@@ -600,8 +735,8 @@ export default function ProductDetails() {
                   "No description available."
               )}
             </div>
-            <p className={`mt-3 text-xs font-medium ${isAvailable ? "text-green-700" : "text-red-700"}`}>
-              {isAvailable ? `${availableStock} in stock` : "Currently unavailable"}
+            <p className={`mt-3 text-xs font-medium ${availableStock > 0 ? "text-green-700" : "text-red-700"}`}>
+              {availableStock > 0 ? "In Stock" : "Out of Stock"}
             </p>
 
             {/* Quantity */}
@@ -672,6 +807,76 @@ export default function ProductDetails() {
                 {isFavorite ? "Added to Wishlist" : "Add to Wishlist"}
               </button>
             </div>
+
+            <section className="mt-6 rounded-lg border border-[#eae3da] bg-white p-4 sm:p-5" aria-labelledby="delivery-check-heading">
+              <div className="flex items-start gap-3">
+                <MapPin size={19} className="mt-0.5 shrink-0 text-[#a78051]" />
+                <div className="min-w-0 flex-1">
+                  <h2 id="delivery-check-heading" className="text-sm font-semibold">
+                    Estimated delivery &amp; shipping
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-[#777168]">
+                    Enter your pincode to check delivery time and shipping charges.
+                  </p>
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      maxLength={6}
+                      value={deliveryPostcode}
+                      onChange={handleDeliveryPostcodeChange}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") handleCheckDelivery();
+                      }}
+                      aria-label="Delivery pincode"
+                      aria-invalid={Boolean(serviceabilityError)}
+                      placeholder="Enter 6-digit pincode"
+                      className={`min-w-0 flex-1 rounded-md border px-3 py-2.5 text-sm outline-none focus:ring-2 ${
+                        serviceabilityError
+                          ? "border-red-500 focus:border-red-500 focus:ring-red-100"
+                          : "border-[#e4ddd4] focus:border-[#a78051] focus:ring-[#a78051]/10"
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCheckDelivery}
+                      disabled={serviceabilityLoading}
+                      className="rounded-md bg-[#172521] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#a78051] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {serviceabilityLoading ? "Checking..." : "Check"}
+                    </button>
+                  </div>
+                  {serviceabilityError && (
+                    <p role="alert" className="mt-2 text-xs text-red-600">
+                      {serviceabilityError}
+                    </p>
+                  )}
+                  {serviceabilityQuote && (
+                    <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#eae3da] pt-3 sm:grid-cols-2">
+                      <div>
+                        <p className="text-[11px] text-[#817a71]">Estimated delivery</p>
+                        <p className="mt-1 text-sm font-semibold">
+                          {serviceabilityQuote.estimatedDeliveryDays != null
+                            ? formatEstimatedDeliveryDays(
+                                serviceabilityQuote.estimatedDeliveryDays
+                              )
+                            : "Unavailable"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[#817a71]">Shipping charges</p>
+                        <p className="mt-1 text-sm font-semibold">
+                          {serviceabilityQuote.shippingCharge != null
+                            ? formatShippingCharge(serviceabilityQuote.shippingCharge)
+                            : "Unavailable"}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
 
             <div className="mt-7 border-t border-[#eae3da] pt-6">
               <div className="grid grid-cols-3 gap-3">
@@ -840,6 +1045,56 @@ export default function ProductDetails() {
 
         <YouMayAlsoLike productId={id} />
       </main>
+
+      {isImagePreviewOpen && currentImage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setIsImagePreviewOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Product image preview"
+            className="relative flex max-h-[92vh] w-full max-w-6xl items-center justify-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setIsImagePreviewOpen(false)}
+              aria-label="Close image preview"
+              className="absolute right-0 top-0 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#172521] shadow transition hover:bg-[#f3ece3]"
+            >
+              <X size={21} />
+            </button>
+            {product.images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => changeImage(-1)}
+                  aria-label="Previous product image"
+                  className="absolute left-0 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#172521] shadow transition hover:bg-white sm:left-3"
+                >
+                  <ChevronLeft size={21} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeImage(1)}
+                  aria-label="Next product image"
+                  className="absolute right-0 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#172521] shadow transition hover:bg-white sm:right-3"
+                >
+                  <ChevronRight size={21} />
+                </button>
+              </>
+            )}
+            <RemoteImage
+              key={`preview-${currentImage.src}`}
+              src={currentImage.src}
+              alt={currentImage.alt}
+              className="max-h-[85vh] max-w-full rounded-lg object-contain"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Notification */}
       {notification && (

@@ -842,9 +842,10 @@ export default function ProductListing() {
                       cartLoading={cartLoading || productsLoading}
                       isAvailable={isAvailable}
                       showCartQuantity
+                      compactOnMobile
                       allowRemove
                       productName={product.name}
-                      className="mt-4 flex items-center justify-center gap-2 rounded-md bg-[#172521] px-2 py-3 text-[10px] font-medium text-white transition hover:bg-[#a78051] disabled:cursor-not-allowed disabled:bg-[#c8c4be] sm:text-xs"
+                      className="mt-4 flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#172521] px-2 py-3 text-[10px] font-medium text-white transition hover:bg-[#a78051] disabled:cursor-not-allowed disabled:bg-[#c8c4be] sm:text-xs"
                       removeClassName="mt-4 flex shrink-0 items-center justify-center rounded-md border border-[#e5ddd3] px-3 text-[#817a71] transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                       iconSize={14}
                       onSuccess={({ updated, removed }) =>
