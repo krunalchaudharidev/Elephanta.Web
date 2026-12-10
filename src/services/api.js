@@ -1,4 +1,5 @@
 export const BASE = 'http://localhost:81'
+//export const BASE = 'https://localhost:7011'
 
 const AUTH_STORAGE_KEYS = {
   admin: 'elephanta_admin_auth',
@@ -94,6 +95,18 @@ export const adminApiPost = (path, data, init) => apiPostFor('admin', path, data
 export const customerApiGet = (path, init) => apiGetFor('customer', path, init)
 export const customerApiPost = (path, data, init) => apiPostFor('customer', path, data, init)
 
+export async function publicApiGet(path, init = {}) {
+  const res = await fetch(buildUrl(path), { method: 'GET', ...init })
+  if (res.status === 204) return null
+  if (!res.ok) {
+    const body = await parseJsonOrText(res)
+    const err = new Error(`Request failed: ${res.status} ${JSON.stringify(body)}`)
+    err.status = res.status
+    err.body = body
+    throw err
+  }
+  return parseJsonOrText(res)
+}
 
 export function buildUrl(path) {
   if (!path) return BASE

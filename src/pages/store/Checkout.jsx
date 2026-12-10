@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CreditCard,
   Landmark,
-  LockKeyhole,
   MapPin,
   Plus,
   ShieldCheck,
@@ -65,11 +64,11 @@ const states = [
   'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
 ]
 
-const paymentOptions = [
+const prepaidOptions = [
   { id: 'card', title: 'Credit / Debit Card', description: 'Visa, Mastercard and other supported cards', icon: CreditCard },
   { id: 'upi', title: 'UPI', description: 'Pay using your UPI app', icon: Wallet },
   { id: 'netbanking', title: 'Net Banking', description: 'Choose your bank at payment', icon: Landmark },
-  { id: 'cod', title: 'Cash on Delivery', description: 'Subject to serviceability and order eligibility', icon: ShoppingBag },
+  { id: 'wallets', title: 'Wallets', description: 'Pay using your preferred wallet', icon: Wallet },
 ]
 
 const initialAddress = {
@@ -192,7 +191,7 @@ export default function Checkout() {
     DEFAULT_FREE_SHIPPING_THRESHOLD
   )
   const [cartSummary, setCartSummary] = useState(null)
-  const [paymentMethod, setPaymentMethod] = useState('card')
+  const [paymentMethod, setPaymentMethod] = useState('prepaid')
   const [coupon, setCoupon] = useState(checkoutData?.appliedCoupon ?? '')
   const [appliedCoupon, setAppliedCoupon] = useState(checkoutData?.appliedCoupon ?? '')
   const [couponMessage, setCouponMessage] = useState('')
@@ -248,9 +247,15 @@ export default function Checkout() {
     let cancelled = false
 
     async function loadCartSummary() {
+      setCouponSummaryLoading(true)
       try {
         const summary = normalizeCartSummary(
-          await getCartSummary(getCartSessionId())
+          await getCartSummary(getCartSessionId(), {
+            postalCode: address.pinCode,
+            paymentMethod,
+            guestEmail: address.email,
+            guestPhoneNumber: address.phone,
+          })
         )
         if (cancelled) return
         setCartSummary(summary)
@@ -270,11 +275,12 @@ export default function Checkout() {
       }
     }
 
-    loadCartSummary()
+    const timeoutId = window.setTimeout(loadCartSummary, 500)
     return () => {
       cancelled = true
+      window.clearTimeout(timeoutId)
     }
-  }, [])
+  }, [address.pinCode, address.email, address.phone, paymentMethod])
 
   useEffect(() => {
     let cancelled = false
@@ -746,26 +752,60 @@ export default function Checkout() {
                 <section>
                   <SectionHeading number="2" title="Payment Method" description="Select your preferred payment method." />
                   <div className="overflow-hidden rounded-md border border-[#e7dfd5]">
-                    {paymentOptions.map((option, index) => {
-                      const Icon = option.icon
-                      return (
-                        <label key={option.id} className={`flex cursor-pointer items-center gap-3 p-4 transition hover:bg-[#fcfaf7] ${index ? 'border-t border-[#eee6dc]' : ''}`}>
-                          <input type="radio" name="paymentMethod" value={option.id} checked={paymentMethod === option.id} onChange={(event) => setPaymentMethod(event.target.value)} className="h-4 w-4 accent-[#a77b4c]" />
-                          <Icon size={19} className="shrink-0 text-[#a77b4c]" />
-                          <span className="flex-1">
-                            <span className="block text-xs font-medium">{option.title}</span>
-                            <span className="mt-1 block text-[10px] leading-4 text-[#898177]">{option.description}</span>
-                          </span>
-                        </label>
-                      )
-                    })}
+                    <label className="flex cursor-pointer items-center gap-3 p-4 transition hover:bg-[#fcfaf7]">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="prepaid"
+                        checked={paymentMethod === 'prepaid'}
+                        onChange={() => setPaymentMethod('prepaid')}
+                        className="h-4 w-4 accent-[#a77b4c]"
+                      />
+                      <CreditCard size={19} className="shrink-0 text-[#a77b4c]" />
+                      <span className="flex-1">
+                        <span className="block text-xs font-medium">Prepaid</span>
+                        <span className="mt-1 block text-[10px] leading-4 text-[#898177]">
+                          You can choose any of the following payment methods on the payment screen: <strong>Credit/Debit Cards, UPI, Net Banking, or Wallets.</strong>
+                        </span>
+                      </span>
+                    </label>
+                    {paymentMethod === 'prepaid' && (
+                      <ul className="border-t border-[#eee6dc] bg-[#fcfaf7] py-1 pl-8">
+                        {prepaidOptions.map((option) => {
+                          const Icon = option.icon
+                          return (
+                            <li key={option.id} className="flex items-center gap-3 px-4 py-3">
+                              <Icon size={19} className="shrink-0 text-[#a77b4c]" />
+                              <span className="flex-1">
+                                <span className="block text-xs font-medium">{option.title}</span>
+                                <span className="mt-1 block text-[10px] leading-4 text-[#898177]">{option.description}</span>
+                              </span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                    <label className={`flex cursor-pointer items-center gap-3 p-4 transition hover:bg-[#fcfaf7] ${paymentMethod === 'prepaid' ? 'border-t border-[#eee6dc]' : ''}`}>
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="cod"
+                        checked={paymentMethod === 'cod'}
+                        onChange={() => setPaymentMethod('cod')}
+                        className="h-4 w-4 accent-[#a77b4c]"
+                      />
+                      <ShoppingBag size={19} className="shrink-0 text-[#a77b4c]" />
+                      <span className="flex-1">
+                        <span className="block text-xs font-medium">COD</span>
+                        <span className="mt-1 block text-[10px] leading-4 text-[#898177]">Cash on delivery, subject to eligibility</span>
+                      </span>
+                    </label>
                   </div>
-                  <p className="mt-3 rounded-md bg-[#f7f2eb] p-3 text-[11px] leading-5 text-[#74695c]">
-                    {paymentMethod === 'card' && <><LockKeyhole size={14} className="mr-2 inline text-[#a77b4c]" />Card details will be entered securely through your configured payment gateway.</>}
-                    {paymentMethod === 'upi' && "You'll complete the UPI payment through your configured payment provider."}
-                    {paymentMethod === 'netbanking' && 'Available banks will be displayed by your payment provider.'}
-                    {paymentMethod === 'cod' && 'Cash on delivery is subject to delivery-area and order eligibility checks.'}
-                  </p>
+                  {paymentMethod === 'cod' && (
+                    <p className="mt-3 rounded-md bg-[#f7f2eb] p-3 text-[11px] leading-5 text-[#74695c]">
+                      Cash on delivery is subject to delivery-area and order eligibility checks.
+                    </p>
+                  )}
                 </section>
 
                 <div className="flex items-start gap-3 rounded-md bg-[#f5efe5] p-4">
@@ -778,14 +818,10 @@ export default function Checkout() {
 
                 {orderMessage && <div role="status" className="rounded-md border border-[#e4d4c0] bg-[#fcf6ed] p-4 text-xs leading-5 text-[#745a3d]">{orderMessage}</div>}
 
-                <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
                   <Link to="/store/cart" state={{ items, appliedCoupon }} className="inline-flex items-center justify-center gap-2 py-3 text-xs text-[#756d63] transition hover:text-[#a77b4c]">
                     <ArrowLeft size={15} /> Back to Cart
                   </Link>
-                  <button type="submit" disabled={isSubmitting} className="inline-flex items-center justify-center gap-3 rounded-md bg-[#102923] px-6 py-4 text-xs font-medium text-white transition hover:bg-[#a77b4c] disabled:cursor-not-allowed disabled:opacity-60">
-                    {isSubmitting ? 'Please wait...' : 'Continue to Payment'}
-                    {!isSubmitting && <ArrowRight size={16} />}
-                  </button>
                 </div>
               </div>
 
@@ -813,7 +849,7 @@ export default function Checkout() {
                     <div className="flex justify-between gap-3">
                       <span className="text-[#77756e]">
                         Shipping
-                        <span className="mt-1 block text-[10px]">Based on delivery postcode</span>
+                        <span className="mt-1 block text-[10px]">Based on delivery pincode</span>
                       </span>
                       <span className="font-medium">{shipping === 0 ? <span className="text-[#548365]">FREE</span> : formatPrice(shipping)}</span>
                     </div>
@@ -942,6 +978,10 @@ export default function Checkout() {
                       <span className="text-2xl font-semibold">{formatPrice(total)}</span>
                     </div>
                     <p className="mt-2 text-[10px] text-[#898177]">Final taxes and charges are subject to server validation.</p>
+                    <button type="submit" disabled={isSubmitting} className="mt-5 inline-flex w-full items-center justify-center gap-3 rounded-md bg-[#102923] px-6 py-4 text-xs font-medium text-white transition hover:bg-[#a77b4c] disabled:cursor-not-allowed disabled:opacity-60">
+                      {isSubmitting ? 'Please wait...' : 'Continue to Payment'}
+                      {!isSubmitting && <ArrowRight size={16} />}
+                    </button>
                   </div>
                 </div>
 

@@ -87,7 +87,7 @@ export default function Shipping() {
               Every Elephanta creation deserves a special journey. Learn about our shipping process, delivery timelines, and how we ensure your jewellery reaches you safely.
             </p>
             <div className="mx-auto mt-7 h-px w-16 bg-[#B89569]" />
-            <Link to="/manage-profile/orders" className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-[#956336] transition hover:text-[#183129]">
+            <Link to="/store/track-order" className="mt-7 inline-flex items-center gap-2 text-sm font-medium text-[#956336] transition hover:text-[#183129]">
               Track Your Order <ArrowRight size={16} />
             </Link>
           </div>

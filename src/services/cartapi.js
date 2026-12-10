@@ -182,10 +182,25 @@ export async function getCart(sessionId = getCartSessionId()) {
   )
 }
 
-export async function getCartSummary(sessionId = getCartSessionId()) {
+export async function getCartSummary(
+  sessionId = getCartSessionId(),
+  { postalCode, paymentMethod, guestEmail, guestPhoneNumber } = {}
+) {
   const query = new URLSearchParams()
   if (sessionId !== null && sessionId !== undefined) {
     query.set('sessionId', sessionId)
+  }
+  if (postalCode !== undefined && postalCode !== null) {
+    query.set('postalCode', postalCode)
+  }
+  if (paymentMethod !== undefined && paymentMethod !== null) {
+    query.set('paymentMethod', paymentMethod)
+  }
+  if (guestEmail !== undefined && guestEmail !== null) {
+    query.set('guestEmail', guestEmail)
+  }
+  if (guestPhoneNumber !== undefined && guestPhoneNumber !== null) {
+    query.set('guestPhoneNumber', guestPhoneNumber)
   }
   const queryString = query.toString()
   return cartApiRequest(() =>

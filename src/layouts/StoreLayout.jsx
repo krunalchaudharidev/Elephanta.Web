@@ -20,6 +20,11 @@ export default function StoreLayout() {
   const [mobileShopOpen, setMobileShopOpen] = useState(false)
   const [shopMenuOpen, setShopMenuOpen] = useState(false)
   const shopMenuRef = useRef(null)
+  const mobileMenuRef = useRef(null)
+  const mobileMenuButtonRef = useRef(null)
+  const profileMenuRef = useRef(null)
+  const profileMenuMobileRef = useRef(null)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [socialLinks, setSocialLinks] = useState({ instagramURL: '', facebookURL: '' })
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState([])
@@ -28,7 +33,8 @@ export default function StoreLayout() {
   const [cartCount, setCartCount] = useState(0)
   const cartLoadVersionRef = useRef(0)
   const [searchOpen, setSearchOpen] = useState(false)
-  const accountPath = loadCustomerAuth()?.accessToken ? '/manage-profile' : '/login'
+  const isCustomerAuthenticated = Boolean(loadCustomerAuth()?.accessToken)
+  const accountPath = isCustomerAuthenticated ? '/manage-profile' : '/login'
   const isShopSection = location.pathname.startsWith('/store/products')
     || location.pathname === '/store/collections'
     || location.pathname === '/store/offers'
@@ -43,6 +49,36 @@ export default function StoreLayout() {
     document.addEventListener('pointerdown', closeShopMenuOnOutsideClick)
     return () => document.removeEventListener('pointerdown', closeShopMenuOnOutsideClick)
   }, [])
+
+  useEffect(() => {
+    function closeProfileMenuOnOutsideClick(event) {
+      if (
+        !profileMenuRef.current?.contains(event.target)
+        && !profileMenuMobileRef.current?.contains(event.target)
+      ) {
+        setProfileMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', closeProfileMenuOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeProfileMenuOnOutsideClick)
+  }, [])
+
+  useEffect(() => {
+    function closeMobileMenuOnOutsideClick(event) {
+      if (
+        mobileOpen
+        && !mobileMenuRef.current?.contains(event.target)
+        && !mobileMenuButtonRef.current?.contains(event.target)
+      ) {
+        setMobileOpen(false)
+        setMobileShopOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', closeMobileMenuOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeMobileMenuOnOutsideClick)
+  }, [mobileOpen])
 
   useEffect(() => {
     let cancelled = false
@@ -280,13 +316,50 @@ export default function StoreLayout() {
                 </div>
               )}
             </div>
-            <Link to={accountPath} aria-label="Profile"><svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></Link>
-            <Link to="/manage-profile/wishlist" aria-label="Wishlist"><svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></Link>
-            <Link to="/store/cart" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`} className="relative"><svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+            <div
+              ref={profileMenuRef}
+              className="relative flex h-6 w-6 shrink-0 items-center justify-center"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setProfileMenuOpen(false)
+              }}
+            >
+              {isCustomerAuthenticated ? (
+                <Link to={accountPath} aria-label="Profile" className="inline-flex h-6 w-6 items-center justify-center leading-none">
+                  <svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </Link>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Profile"
+                    aria-expanded={profileMenuOpen}
+                    aria-controls="store-profile-menu store-profile-menu-mobile"
+                    className="inline-flex h-6 w-6 items-center justify-center p-0 leading-none"
+                    onClick={() => setProfileMenuOpen((open) => !open)}
+                  >
+                    <svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                  </button>
+                  {profileMenuOpen && (
+                    <div
+                      id="store-profile-menu"
+                      role="menu"
+                      className="absolute right-0 top-full z-[60] mt-3 hidden w-48 rounded-md border border-[#EAE6E2] bg-white py-2 text-sm normal-case tracking-normal shadow-lg md:block"
+                    >
+                      <Link role="menuitem" to="/login" onClick={() => setProfileMenuOpen(false)} className="block px-4 py-2.5 hover:bg-[#F8F5F1] hover:text-[#A37E58]">Login</Link>
+                      <Link role="menuitem" to="/register" onClick={() => setProfileMenuOpen(false)} className="block px-4 py-2.5 hover:bg-[#F8F5F1] hover:text-[#A37E58]">Create Account</Link>
+                      <Link role="menuitem" to="/store/track-order" onClick={() => setProfileMenuOpen(false)} className="block px-4 py-2.5 hover:bg-[#F8F5F1] hover:text-[#A37E58]">Track Order</Link>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <Link to="/manage-profile/wishlist" aria-label="Wishlist" className="inline-flex h-6 w-6 shrink-0 items-center justify-center leading-none"><svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></Link>
+            <Link to="/store/cart" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`} className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center leading-none"><svg className="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
               <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-[#A37E58] text-[#FDFCFB] text-[9px] rounded-full flex items-center justify-center font-bold">{cartCount}</span>
             </Link>
 
             <button
+              ref={mobileMenuButtonRef}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
               onClick={() => {
@@ -300,8 +373,26 @@ export default function StoreLayout() {
           </div>
         </div>
 
+        {profileMenuOpen && !isCustomerAuthenticated && (
+          <div
+            ref={profileMenuMobileRef}
+            id="store-profile-menu-mobile"
+            role="menu"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setProfileMenuOpen(false)
+            }}
+            className="w-full min-w-0 border-t border-[#EAE6E2] bg-white text-sm normal-case tracking-normal shadow-sm md:hidden"
+          >
+            <div className="mx-auto w-full max-w-7xl px-6 py-2">
+              <Link role="menuitem" to="/login" onClick={() => setProfileMenuOpen(false)} className="block py-2.5 hover:text-[#A37E58]">Login</Link>
+              <Link role="menuitem" to="/register" onClick={() => setProfileMenuOpen(false)} className="block py-2.5 hover:text-[#A37E58]">Create Account</Link>
+              <Link role="menuitem" to="/store/track-order" onClick={() => setProfileMenuOpen(false)} className="block py-2.5 hover:text-[#A37E58]">Track Order</Link>
+            </div>
+          </div>
+        )}
+
         {/* Mobile nav panel */}
-        <div className={`${mobileOpen ? 'block' : 'hidden'} md:hidden border-t border-[#EAE6E2] bg-[#FDFCFB]`}> 
+        <div ref={mobileMenuRef} className={`${mobileOpen ? 'block' : 'hidden'} md:hidden border-t border-[#EAE6E2] bg-[#FDFCFB]`}> 
           <div className="px-6 py-4 flex flex-col gap-3 text-sm">
             <NavLink to="/" end onClick={() => setMobileOpen(false)} className={({ isActive }) => isActive ? 'font-medium text-[#A37E58]' : 'text-[#544F4B]'}>Home</NavLink>
             <button

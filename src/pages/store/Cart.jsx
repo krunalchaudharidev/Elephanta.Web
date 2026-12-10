@@ -612,7 +612,7 @@ export default function Cart() {
                 <div className="flex justify-between gap-3">
                   <span className="text-[#827b72]">
                     Shipping
-                    <span className="mt-1 block text-[10px]">Based on delivery postcode</span>
+                    <span className="mt-1 block text-[10px]">Based on delivery pincode</span>
                   </span>
                   <span className="font-medium">{shipping === 0 ? <span className="text-[#548365]">FREE</span> : formatPrice(shipping)}</span>
                 </div>
@@ -850,20 +850,6 @@ export default function Cart() {
               <div className="mt-7 grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={handleCheckoutLogin}
-                  className="group flex min-h-28 items-center gap-4 rounded-xl border border-[#e5dcd1] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#b89569] hover:shadow-[0_10px_28px_rgba(48,37,22,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a77b4c] sm:p-5"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f5eee5] text-[#956c3e] transition group-hover:bg-[#a77b4c] group-hover:text-white">
-                    <LogIn size={20} strokeWidth={1.7} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-[#183129] sm:text-base">Login</span>
-                    <span className="mt-1 block text-xs leading-5 text-[#827b72] sm:text-sm">Registered customer</span>
-                  </span>
-                  <ChevronRight size={18} className="shrink-0 text-[#b8ada0] transition group-hover:translate-x-0.5 group-hover:text-[#956c3e]" />
-                </button>
-                <button
-                  type="button"
                   onClick={handleGuestCheckout}
                   className="group flex min-h-28 items-center gap-4 rounded-xl border border-[#e5dcd1] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#b89569] hover:shadow-[0_10px_28px_rgba(48,37,22,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a77b4c] sm:p-5"
                 >
@@ -873,6 +859,20 @@ export default function Cart() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-[#183129] sm:text-base">Continue as Guest</span>
                     <span className="mt-1 block text-xs leading-5 text-[#827b72] sm:text-sm">No account required</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-[#b8ada0] transition group-hover:translate-x-0.5 group-hover:text-[#956c3e]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCheckoutLogin}
+                  className="group flex min-h-28 items-center gap-4 rounded-xl border border-[#e5dcd1] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#b89569] hover:shadow-[0_10px_28px_rgba(48,37,22,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a77b4c] sm:p-5"
+                >
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f5eee5] text-[#956c3e] transition group-hover:bg-[#a77b4c] group-hover:text-white">
+                    <LogIn size={20} strokeWidth={1.7} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-[#183129] sm:text-base">Login</span>
+                    <span className="mt-1 block text-xs leading-5 text-[#827b72] sm:text-sm">Registered customer</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-[#b8ada0] transition group-hover:translate-x-0.5 group-hover:text-[#956c3e]" />
                 </button>
