@@ -15,47 +15,24 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import RemoteImage from '../../components/store/RemoteImage'
 import PhoneNumberInput from '../../components/store/PhoneNumberInput'
 import {
   applyCartCoupon,
+  getAllCartItems,
   getCartSessionId,
   getCartSummary,
   normalizeCartSummary,
   removeCartCoupon,
 } from '../../services/cartapi'
+import { placeOrder } from '../../services/orderapi'
+import { verifyPaymentSignature } from '../../services/paymentapi'
 import { loadCustomerAuth } from '../../services/authapi'
 import { searchOffers } from '../../services/offerapi'
 import { createUserAddress, getUserAddresses, getUserProfile } from '../../services/userapi'
 import { getWebsiteSetting } from '../../services/websitesettingsapi'
-
-const initialItems = [
-  {
-    id: 1,
-    name: 'Royal Kundan Bridal Necklace',
-    variant: 'Gold Plated',
-    price: 20200,
-    quantity: 1,
-    image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    id: 2,
-    name: 'Pearl Drop Statement Earrings',
-    variant: 'Pearl White',
-    price: 7700,
-    quantity: 1,
-    image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=240&q=80',
-  },
-  {
-    id: 3,
-    name: 'Elegant Solitaire Crystal Ring',
-    variant: 'Silver Tone',
-    price: 4000,
-    quantity: 1,
-    image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=240&q=80',
-  },
-]
+import { mapCartItem } from '../../utils/cart'
 
 const states = [
   'Andhra Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi',
@@ -84,6 +61,27 @@ const initialAddress = {
 }
 
 const DEFAULT_FREE_SHIPPING_THRESHOLD = 2000
+const RAZORPAY_CHECKOUT_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js'
+
+let razorpayCheckoutPromise
+
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve()
+  if (!razorpayCheckoutPromise) {
+    razorpayCheckoutPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = RAZORPAY_CHECKOUT_SCRIPT_URL
+      script.async = true
+      script.onload = resolve
+      script.onerror = () => {
+        razorpayCheckoutPromise = null
+        reject(new Error('Unable to load Razorpay Checkout. Please try again.'))
+      }
+      document.body.appendChild(script)
+    })
+  }
+  return razorpayCheckoutPromise
+}
 
 function mapSavedAddress(address) {
   return {
@@ -131,8 +129,9 @@ function SectionHeading({ number, title, description }) {
   )
 }
 
-function Field({ label, name, value, onChange, required, ...props }) {
+function Field({ label, name, value, onChange, required, error, ...props }) {
   const id = `checkout-${name}`
+  const errorId = `${id}-error`
 
   return (
     <div className="min-w-0">
@@ -145,14 +144,19 @@ function Field({ label, name, value, onChange, required, ...props }) {
         value={value}
         onChange={onChange}
         required={required}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         className={inputClass}
         {...props}
       />
+      {error && <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   )
 }
 
-function SelectField({ id, label, value, onChange, children }) {
+function SelectField({ id, label, value, onChange, children, error }) {
+  const errorId = `${id}-error`
+
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-2 block text-xs font-medium text-[#353a35]">
@@ -164,6 +168,8 @@ function SelectField({ id, label, value, onChange, children }) {
           name={id === 'checkout-state' ? 'state' : 'country'}
           value={value}
           onChange={onChange}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           required
           className={`${inputClass} appearance-none pr-9`}
         >
@@ -171,15 +177,19 @@ function SelectField({ id, label, value, onChange, children }) {
         </select>
         <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#898177]" />
       </div>
+      {error && <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   )
 }
 
 export default function Checkout() {
   const location = useLocation()
+  const navigate = useNavigate()
   const checkoutData = location.state
   const isLoggedIn = Boolean(loadCustomerAuth()?.accessToken)
-  const [items] = useState(checkoutData?.items ?? initialItems)
+  const [items, setItems] = useState([])
+  const [itemsLoading, setItemsLoading] = useState(true)
+  const [itemsError, setItemsError] = useState('')
   const [address, setAddress] = useState(initialAddress)
   const [savedAddresses, setSavedAddresses] = useState([])
   const [selectedAddressId, setSelectedAddressId] = useState('')
@@ -202,6 +212,7 @@ export default function Checkout() {
   const [offersLoading, setOffersLoading] = useState(true)
   const [offersError, setOffersError] = useState('')
   const [orderMessage, setOrderMessage] = useState('')
+  const [validationErrors, setValidationErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const itemsSubtotal = useMemo(
@@ -214,6 +225,33 @@ export default function Checkout() {
   const discount = cartSummary?.couponDiscount ?? 0
   const total = cartSummary?.finalPayableAmount
     ?? Math.max(0, subtotal - discount) + shipping
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadCheckoutItems() {
+      setItemsLoading(true)
+      setItemsError('')
+      try {
+        const cartItems = await getAllCartItems(getCartSessionId())
+        const mappedItems = await Promise.all(cartItems.map(mapCartItem))
+        if (!cancelled) setItems(mappedItems)
+      } catch (error) {
+        console.error('Failed to load checkout cart items.', error)
+        if (!cancelled) {
+          setItems([])
+          setItemsError(error?.message || 'Unable to load your cart items.')
+        }
+      } finally {
+        if (!cancelled) setItemsLoading(false)
+      }
+    }
+
+    loadCheckoutItems()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -387,15 +425,28 @@ export default function Checkout() {
   function handleAddressChange(event) {
     const { name, value } = event.target
     setAddress((current) => ({ ...current, [name]: value }))
+    setValidationErrors((current) => {
+      if (!current[name]) return current
+      const next = { ...current }
+      delete next[name]
+      return next
+    })
     setOrderMessage('')
   }
 
   function handlePhoneChange(phone) {
     setAddress((current) => ({ ...current, phone }))
+    setValidationErrors((current) => {
+      if (!current.phone) return current
+      const next = { ...current }
+      delete next.phone
+      return next
+    })
     setOrderMessage('')
   }
 
   function selectSavedAddress(savedAddress, index) {
+    setValidationErrors({})
     setSelectedAddressId(String(savedAddress.id ?? index))
     setAddress((current) => ({
       ...current,
@@ -405,6 +456,7 @@ export default function Checkout() {
   }
 
   function startNewAddress() {
+    setValidationErrors({})
     setAddress((current) => ({
       ...initialAddress,
       fullName: current.fullName,
@@ -547,26 +599,170 @@ export default function Checkout() {
       setOrderMessage('Your shopping bag is empty.')
       return
     }
-    if (
-      !address.fullName.trim() ||
-      !address.email.trim() ||
-      !address.phone.trim() ||
-      !address.address1.trim() ||
-      !address.city.trim() ||
-      !address.state.trim() ||
-      !address.country.trim() ||
-      !/^[0-9]{6}$/.test(address.pinCode.trim())
-    ) {
-      setOrderMessage('Complete your shipping address before continuing.')
+
+    const invalidControls = Array.from(event.currentTarget.elements).filter(
+      (control) => control.willValidate && !control.validity.valid
+    )
+    if (invalidControls.length) {
+      const errors = {}
+      invalidControls.forEach((control) => {
+        if (!control.name) return
+        if (control.validity.valueMissing) {
+          errors[control.name] = 'This field is required.'
+        } else if (control.validity.typeMismatch && control.type === 'email') {
+          errors[control.name] = 'Enter a valid email address.'
+        } else if (control.validity.patternMismatch && control.name === 'phone') {
+          errors[control.name] = 'Enter a valid phone number.'
+        } else if (control.validity.patternMismatch) {
+          errors[control.name] = 'Enter a valid value.'
+        }
+      })
+      setValidationErrors(errors)
+      invalidControls[0].focus()
       return
     }
+    setValidationErrors({})
 
     setIsSubmitting(true)
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      setOrderMessage('Your details are valid. Connect your checkout API and payment gateway to place the order.')
-    } catch {
-      setOrderMessage("We couldn't process your request. Please try again.")
+      if (paymentMethod === 'prepaid') {
+        await loadRazorpayCheckout()
+      }
+
+      const shippingAddress = {
+        recipientName: address.fullName.trim(),
+        phoneNumber: address.phone.trim(),
+        addressLine1: address.address1.trim(),
+        addressLine2: address.address2.trim(),
+        city: address.city.trim(),
+        state: address.state.trim(),
+        postalCode: address.pinCode.trim(),
+        country: address.country.trim(),
+      }
+      const response = await placeOrder(
+        {
+          guestEmail: address.email.trim(),
+          guestPhone: address.phone.trim(),
+          shippingAddress,
+          isBillingSameAsShipping: true,
+          billingAddress: { ...shippingAddress },
+          paymentMethod,
+        },
+        getCartSessionId()
+      )
+
+      if (response?.isSuccess === false || response?.IsSuccess === false) {
+        throw new Error(
+          response?.message ||
+            response?.Message ||
+            'Unable to place your order. Please try again.'
+        )
+      }
+
+      const orderId = response?.orderId ?? response?.OrderId
+      const orderNumber = response?.orderNumber ?? response?.OrderNumber
+      if (!orderId) {
+        throw new Error('The order could not be confirmed. Please try again.')
+      }
+
+      if (paymentMethod === 'cod') {
+        setOrderMessage(
+          `Order${orderNumber ? ` ${orderNumber}` : ''} placed successfully. Payment is due on delivery.`
+        )
+        return
+      }
+
+      const razorpayOrderId =
+        response?.razorPaymentOrderId ?? response?.RazorPaymentOrderId
+      const razorpayKeyId = response?.razorpayKeyId ?? response?.RazorpayKeyId
+      const amountInPaise = Number(
+        response?.amountInPaise ?? response?.AmountInPaise
+      )
+      const currency = response?.currency ?? response?.Currency ?? 'INR'
+
+      if (!window.Razorpay) {
+        throw new Error('Razorpay Checkout could not be initialized. Please try again.')
+      }
+      if (!razorpayOrderId || !razorpayKeyId || !Number.isInteger(amountInPaise) || amountInPaise <= 0) {
+        throw new Error('Payment details are missing. Please contact support.')
+      }
+
+      const checkout = new window.Razorpay({
+        key: razorpayKeyId,
+        amount: amountInPaise,
+        currency,
+        name: 'Elephanta',
+        description: orderNumber ? `Payment for order ${orderNumber}` : 'Order payment',
+        order_id: razorpayOrderId,
+        prefill: {
+          name: address.fullName.trim(),
+          email: address.email.trim(),
+          contact: address.phone.trim(),
+        },
+        theme: { color: '#102923' },
+        handler: async (paymentResponse) => {
+          setIsSubmitting(true)
+          try {
+            const verification = await verifyPaymentSignature({
+              orderId: paymentResponse.razorpay_order_id,
+              paymentId: paymentResponse.razorpay_payment_id,
+              signature: paymentResponse.razorpay_signature,
+            })
+            const isValid = verification?.isValid ?? verification?.IsValid
+            if (isValid === true) {
+              navigate('/store/order-confirmation', {
+                replace: true,
+                state: { orderNumber: orderNumber || orderId },
+              })
+            } else {
+              setOrderMessage(
+                `Payment for order ${orderNumber || orderId} could not be verified. Please contact support.`
+              )
+            }
+          } catch (error) {
+            console.error('Failed to verify checkout payment.', error)
+            setOrderMessage(
+              `Payment was submitted, but we couldn't verify it. Please contact support with order ${orderNumber || orderId}.`
+            )
+          } finally {
+            setIsSubmitting(false)
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setOrderMessage('Payment was cancelled. Your order has not been paid.')
+          },
+        },
+      })
+
+      checkout.on('payment.failed', (paymentFailure) => {
+        setOrderMessage(
+          paymentFailure?.error?.description ||
+            'Payment failed. Please try again.'
+        )
+      })
+      setOrderMessage(
+        `Order ${orderNumber || orderId} created. Complete your payment in Razorpay Checkout.`
+      )
+      checkout.open()
+    } catch (error) {
+      console.error('Failed to place checkout order.', error)
+      const responseBody = error?.body
+      const validationErrors = responseBody?.errors
+      const validationMessage =
+        validationErrors && typeof validationErrors === 'object'
+          ? Object.values(validationErrors).flat().join(' ')
+          : ''
+      setOrderMessage(
+        (typeof responseBody === 'string' && responseBody) ||
+          responseBody?.message ||
+          responseBody?.Message ||
+          responseBody?.title ||
+          responseBody?.detail ||
+          validationMessage ||
+          error?.message ||
+          "We couldn't place your order. Please try again."
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -602,7 +798,18 @@ export default function Checkout() {
       </div>
 
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-10 sm:py-10 lg:px-14">
-        {!items.length ? (
+        {itemsLoading ? (
+          <p role="status" className="py-12 text-center text-sm text-[#827b72]">
+            Loading your cart items...
+          </p>
+        ) : itemsError ? (
+          <div role="alert" className="mx-auto max-w-lg border border-red-200 bg-red-50 px-6 py-10 text-center text-sm text-red-700">
+            <p>{itemsError}</p>
+            <Link to="/store/cart" className="mt-4 inline-flex text-xs font-medium underline underline-offset-4">
+              Return to cart
+            </Link>
+          </div>
+        ) : !items.length ? (
           <div className="mx-auto max-w-lg border border-[#e9e1d7] bg-white px-6 py-14 text-center">
             <ShoppingBag size={30} className="mx-auto text-[#a77b4c]" />
             <h2 className="mt-4 font-serif text-2xl">Your bag is empty</h2>
@@ -612,7 +819,7 @@ export default function Checkout() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handlePlaceOrder}>
+          <form noValidate onSubmit={handlePlaceOrder}>
             <div className="grid items-start gap-7 lg:grid-cols-[1.35fr_0.85fr] lg:gap-8">
               <div className="space-y-7 rounded-lg border border-[#e9e1d7] bg-white p-5 sm:p-7 lg:p-8">
                 <section>
@@ -683,9 +890,9 @@ export default function Checkout() {
 
                           <div className="mt-5 grid gap-4 border-t border-[#eee6dc] pt-5 sm:grid-cols-2">
                             <p className="text-sm font-medium text-[#353a35] sm:col-span-2">Contact details</p>
-                            <Field label="Full Name" name="fullName" value={address.fullName} onChange={handleAddressChange} placeholder="Enter your full name" autoComplete="name" required maxLength={100} />
-                            <Field label="Email Address" name="email" type="email" value={address.email} onChange={handleAddressChange} placeholder="you@example.com" autoComplete="email" required maxLength={254} />
-                            <PhoneNumberInput value={address.phone} onValueChange={handlePhoneChange} required />
+                            <Field label="Full Name" name="fullName" value={address.fullName} onChange={handleAddressChange} placeholder="Enter your full name" autoComplete="name" required maxLength={100} error={validationErrors.fullName} />
+                            <Field label="Email Address" name="email" type="email" value={address.email} onChange={handleAddressChange} placeholder="you@example.com" autoComplete="email" required maxLength={254} error={validationErrors.email} />
+                            <PhoneNumberInput value={address.phone} onValueChange={handlePhoneChange} required error={validationErrors.phone} />
                           </div>
                           <button
                             type="button"
@@ -704,20 +911,20 @@ export default function Checkout() {
                             </p>
                           )}
                           <div className="grid gap-4 sm:grid-cols-2">
-                            <Field label="Full Name" name="fullName" value={address.fullName} onChange={handleAddressChange} placeholder="Enter your full name" autoComplete="name" required maxLength={100} />
-                            <Field label="Email Address" name="email" type="email" value={address.email} onChange={handleAddressChange} placeholder="you@example.com" autoComplete="email" required maxLength={254} />
-                            <PhoneNumberInput value={address.phone} onValueChange={handlePhoneChange} required />
-                            <Field label="Address Line 1" name="address1" value={address.address1} onChange={handleAddressChange} placeholder="House No, Building Name" autoComplete="address-line1" required maxLength={200} />
-                            <Field label="Address Line 2" name="address2" value={address.address2} onChange={handleAddressChange} placeholder="Apartment, Floor, Landmark" autoComplete="address-line2" maxLength={200} />
-                            <SelectField id="checkout-country" label="Country" value={address.country} onChange={handleAddressChange}>
+                            <Field label="Full Name" name="fullName" value={address.fullName} onChange={handleAddressChange} placeholder="Enter your full name" autoComplete="name" required maxLength={100} error={validationErrors.fullName} />
+                            <Field label="Email Address" name="email" type="email" value={address.email} onChange={handleAddressChange} placeholder="you@example.com" autoComplete="email" required maxLength={254} error={validationErrors.email} />
+                            <PhoneNumberInput value={address.phone} onValueChange={handlePhoneChange} required error={validationErrors.phone} />
+                            <Field label="Address Line 1" name="address1" value={address.address1} onChange={handleAddressChange} placeholder="House No, Building Name" autoComplete="address-line1" required maxLength={200} error={validationErrors.address1} />
+                            <Field label="Address Line 2" name="address2" value={address.address2} onChange={handleAddressChange} placeholder="Apartment, Floor, Landmark" autoComplete="address-line2" maxLength={200} error={validationErrors.address2} />
+                            <SelectField id="checkout-country" label="Country" value={address.country} onChange={handleAddressChange} error={validationErrors.country}>
                               <option value="India">India</option>
                             </SelectField>
-                            <Field label="City" name="city" value={address.city} onChange={handleAddressChange} placeholder="Enter your city" autoComplete="address-level2" required maxLength={100} />
-                            <SelectField id="checkout-state" label="State" value={address.state} onChange={handleAddressChange}>
+                            <Field label="City" name="city" value={address.city} onChange={handleAddressChange} placeholder="Enter your city" autoComplete="address-level2" required maxLength={100} error={validationErrors.city} />
+                            <SelectField id="checkout-state" label="State" value={address.state} onChange={handleAddressChange} error={validationErrors.state}>
                               <option value="">Select state</option>
                               {states.map((state) => <option key={state} value={state}>{state}</option>)}
                             </SelectField>
-                            <Field label="PIN Code" name="pinCode" value={address.pinCode} onChange={handleAddressChange} placeholder="6 digits" autoComplete="postal-code" required inputMode="numeric" maxLength={6} pattern="[0-9]{6}" />
+                            <Field label="PIN Code" name="pinCode" value={address.pinCode} onChange={handleAddressChange} placeholder="6 digits" autoComplete="postal-code" required inputMode="numeric" maxLength={6} pattern="[0-9]{6}" error={validationErrors.pinCode} />
                           </div>
                           <p className="mt-3 text-[10px] leading-5 text-[#898177]">Please ensure your address and PIN code are correct before placing your order.</p>
                           {isLoggedIn && (

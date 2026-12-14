@@ -40,7 +40,8 @@ export default function AdminLayoutSidebar({ collapsed, onCollapseToggle, onSign
 
       <nav className="flex-1 overflow-y-auto px-3 py-5">
         {items.map(([to, label, pathD]) => {
-          const active = loc.pathname === to
+          const active = loc.pathname === to ||
+            (to === '/admin/orders' && loc.pathname.startsWith('/admin/orders/'))
           return (
             <Link key={to} to={to} onClick={onMobileClose} className={`group mb-1 flex h-11 items-center rounded-lg px-3 ${active ? 'bg-indigo-50 text-indigo-600' : 'text-gray-600 hover:bg-gray-50 hover:text-indigo-600'} ${collapsed ? 'justify-center' : ''}`}>
               <svg className={`${collapsed ? '' : 'mr-4'} h-5 w-5`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d={pathD} strokeWidth="1.8"/></svg>

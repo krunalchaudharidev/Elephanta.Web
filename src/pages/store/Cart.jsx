@@ -29,60 +29,11 @@ import {
 } from '../../services/cartapi'
 import { loadCustomerAuth } from '../../services/authapi'
 import { searchOffers } from '../../services/offerapi'
-import { getProduct } from '../../services/productapi'
 import { getWebsiteSetting } from '../../services/websitesettingsapi'
 import { addToWishlist } from '../../services/wishlistapi'
+import { mapCartItem } from '../../utils/cart'
 
 const DEFAULT_FREE_SHIPPING_THRESHOLD = 2000
-
-async function mapCartItem(item) {
-  const productId = item?.productId ?? item?.ProductId
-  let product = null
-  if (productId) {
-    try {
-      product = await getProduct(productId)
-    } catch (error) {
-      console.error(`Failed to load product details for cart item ${item?.id ?? item?.Id}.`, error)
-    }
-  }
-
-  const imageIds = product?.imageIds ?? product?.ImageIds ?? []
-  const primaryImageId =
-    item?.primaryImageId ??
-    item?.PrimaryImageId ??
-    product?.primaryImageId ??
-    product?.PrimaryImageId ??
-    imageIds[0] ??
-    null
-  const price = Number(item?.unitPrice ?? item?.UnitPrice ?? 0)
-  const quantity = Number(item?.quantity ?? item?.Quantity ?? 1)
-  const rawStockQuantity =
-    item?.stockQuantity ??
-    item?.StockQuantity ??
-    product?.stockQuantity ??
-    product?.StockQuantity ??
-    0
-  const stockQuantity = Number(rawStockQuantity)
-  const image =
-    item?.image ??
-    item?.Image ??
-    (primaryImageId
-      ? `/api/Media/${encodeURIComponent(primaryImageId)}`
-      : '')
-
-  return {
-    id: item?.id ?? item?.Id,
-    productId,
-    name: item?.productName ?? item?.ProductName ?? product?.name ?? product?.Name ?? 'Product',
-    category: item?.category ?? item?.Category ?? product?.categoryName ?? product?.CategoryName ?? '',
-    variant: item?.variant ?? item?.Variant ?? product?.variant ?? product?.Variant ?? '',
-    price: Number.isFinite(price) ? price : 0,
-    quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
-    stockQuantity: Number.isFinite(stockQuantity) && stockQuantity >= 0 ? stockQuantity : 0,
-    image,
-    primaryImageId,
-  }
-}
 
 const formatPrice = (price) => new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -490,10 +441,10 @@ export default function Cart() {
               Discover something beautiful and find a piece that makes your next moment special.
             </p>
             <Link
-              to="/store/collections"
+              to="/store/cart"
               className="mt-7 inline-flex items-center gap-3 bg-[#152c24] px-6 py-3.5 text-xs font-medium text-white transition hover:bg-[#a77b4c]"
             >
-              Explore Collections
+              Continue Shopping
               <ArrowRight size={15} />
             </Link>
           </div>

@@ -13,6 +13,8 @@ import OfferDetails from '../pages/admin/OfferDetails'
 import WebsiteSettings from '../pages/admin/WebsiteSettings'
 import AdminCommonFaqs from '../pages/admin/CommonFaqs'
 import AdminCustomers from '../pages/admin/Customers'
+import AdminOrders from '../pages/admin/Orders'
+import AdminOrderDetails from '../pages/admin/OrderDetails'
 import StoreLogin from '../pages/store/Login'
 import StoreRegister from '../pages/store/Register'
 import ManageProfile from '../pages/store/ManageProfile'
@@ -27,6 +29,7 @@ import StoreAbout from '../pages/store/About'
 import StoreProducts from '../pages/store/Products'
 import StoreCart from '../pages/store/Cart'
 import StoreCheckout from '../pages/store/Checkout'
+import OrderConfirmation from '../pages/store/OrderConfirmation'
 import StoreProductDetails from '../pages/store/ProductDetails'
 import StoreCollections from '../pages/store/Collections'
 import StoreContact from '../pages/store/Contact'
@@ -121,6 +124,7 @@ export default function AppRoutes() {
           <Route path="products/:id" element={<StoreProductDetails />} />
           <Route path="cart" element={<StoreCart />} />
           <Route path="checkout" element={<StoreCheckout />} />
+          <Route path="order-confirmation" element={<OrderConfirmation />} />
         </Route>
 
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -137,6 +141,8 @@ export default function AppRoutes() {
           <Route path="website-settings" element={<WebsiteSettings />} />
           <Route path="common-faqs" element={<AdminCommonFaqs />} />
           <Route path="customers" element={<AdminCustomers />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="orders/:orderId" element={<AdminOrderDetails />} />
         </Route>
 
         <Route path="*" element={<div style={{padding:20}}>Not found</div>} />

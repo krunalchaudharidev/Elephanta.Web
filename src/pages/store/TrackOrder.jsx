@@ -9,7 +9,7 @@ export default function TrackOrder() {
   const [trackingData, setTrackingData] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const isCancelled = trackingData?.status?.toLowerCase() === 'cancelled'
+  const isCancelled = trackingData?.shipmentStatus?.toLowerCase() === 'cancelled'
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -144,18 +144,18 @@ export default function TrackOrder() {
                   isCancelled ? 'bg-red-50 text-red-700' : 'bg-[#E4F0F8] text-[#346A91]'
                 }`}>
                   {isCancelled ? <CircleX size={15} /> : <Truck size={15} />}
-                  {trackingData.status || 'Status unavailable'}
+                  {trackingData.shipmentStatus || 'Status unavailable'}
                 </span>
               </div>
 
-              {!isCancelled && (
+              {!isCancelled && trackingData.shipmentStatus !== 'Delivered' && (
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-lg bg-[#FCFAF7] p-4">
                     <div className="flex items-center gap-2 text-[#A77B4C]">
                       <CalendarDays size={16} />
                       <span className="text-[10px] font-semibold uppercase tracking-[0.1em]">Estimated delivery</span>
                     </div>
-                    <p className="mt-2 text-sm font-medium">{trackingData.estimatedDelivery || 'Not available'}</p>
+                    <p className="mt-2 text-sm font-medium">{trackingData.estimatedDelivery || 'Updating soon'}</p>
                   </div>
                   <div className="rounded-lg bg-[#FCFAF7] p-4">
                     <div className="flex items-center gap-2 text-[#A77B4C]">
@@ -169,7 +169,7 @@ export default function TrackOrder() {
                       <MapPin size={16} />
                       <span className="text-[10px] font-semibold uppercase tracking-[0.1em]">Last update</span>
                     </div>
-                    <p className="mt-2 text-sm font-medium">{trackingData.lastUpdateLocation || 'Not available'}</p>
+                    <p className="mt-2 text-sm font-medium">{trackingData.lastUpdateLocation || trackingData.orderStatus || 'Not available'}</p>
                   </div>
                 </div>
               )}

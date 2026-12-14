@@ -4,13 +4,17 @@ import {
   LockKeyhole,
   LogOut,
   MapPin,
+  Menu,
   ShoppingCart,
+  Truck,
   UserRound,
   X,
 } from 'lucide-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { clearCustomerAuth, loadCustomerAuth } from '../../services/api'
 import { logout } from '../../services/authapi'
+import { getMyOrders } from '../../services/orderapi'
+import { mapOrders } from '../../utils/orders'
 import {
   changeUserPassword,
   createUserAddress,
@@ -74,11 +78,15 @@ export default function ManageProfile() {
   const [profile, setProfile] = useState(initialProfile)
   const [addresses, setAddresses] = useState([])
   const [wishlist, setWishlist] = useState(() => readStoredItems('elephanta_wishlist'))
-  const [orders] = useState(() => readStoredItems('elephanta_orders'))
+  const [orders, setOrders] = useState([])
+  const [ordersLoading, setOrdersLoading] = useState(false)
+  const [ordersError, setOrdersError] = useState('')
+  const [ordersReloadKey, setOrdersReloadKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [loadingAddresses, setLoadingAddresses] = useState(true)
   const [loadingProfile, setLoadingProfile] = useState(true)
   const [notice, setNotice] = useState(null)
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const auth = loadCustomerAuth()
@@ -154,6 +162,37 @@ export default function ManageProfile() {
     loadAddresses()
     return () => { active = false }
   }, [auth?.accessToken])
+
+  useEffect(() => {
+    if (!auth?.accessToken || activeTab !== 'orders') return undefined
+    let active = true
+
+    async function loadOrders() {
+      setOrdersLoading(true)
+      setOrdersError('')
+      try {
+        const response = await getMyOrders('All')
+        if (active) setOrders(mapOrders(response))
+      } catch (error) {
+        if (!active) return
+        if (error?.status === 401) {
+          navigate('/login', { replace: true, state: { from: '/manage-profile/orders' } })
+          return
+        }
+        setOrdersError(
+          error?.body?.message ??
+            error?.body?.Message ??
+            error?.message ??
+            'Unable to load your orders.'
+        )
+      } finally {
+        if (active) setOrdersLoading(false)
+      }
+    }
+
+    loadOrders()
+    return () => { active = false }
+  }, [activeTab, auth?.accessToken, navigate, ordersReloadKey])
 
   useEffect(() => {
     try {
@@ -278,6 +317,7 @@ export default function ManageProfile() {
   const menuItems = [
     ...tabs,
     { id: 'orders', label: 'Order History', icon: ShoppingCart, to: '/manage-profile/orders' },
+    { id: 'track-order', label: 'Track Order', icon: Truck, to: '/store/track-order' },
     { id: 'wishlist', label: 'Wishlist', icon: Heart, to: '/manage-profile/wishlist' },
   ]
   const activeItem = menuItems.find((item) => item.id === activeTab)
@@ -302,17 +342,34 @@ export default function ManageProfile() {
               <h2 className="mt-4 break-words font-serif text-xl">{displayName}</h2>
               <p className="mt-1 break-all text-sm text-[#7A857E]">{profile.email || 'Manage your account details'}</p>
             </div>
-            <nav aria-label="Account menu" className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3 lg:grid-cols-1">
+            <button
+              type="button"
+              aria-controls="account-menu"
+              aria-expanded={isAccountMenuOpen}
+              aria-label={isAccountMenuOpen ? 'Close account menu' : 'Open account menu'}
+              onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
+              className="flex w-full items-center gap-3 border-b border-[#EEE8DF] px-5 py-4 text-left text-sm font-medium text-[#526058] lg:hidden"
+            >
+              {isAccountMenuOpen
+                ? <X size={20} strokeWidth={1.6} />
+                : <Menu size={20} strokeWidth={1.6} />}
+              <span>{activeItem?.label || 'Account Menu'}</span>
+            </button>
+            <nav
+              id="account-menu"
+              aria-label="Account menu"
+              className={`${isAccountMenuOpen ? 'grid' : 'hidden'} grid-cols-1 gap-1 p-2 lg:grid`}
+            >
               {menuItems.map((item) => {
                 const Icon = item.icon
                 const active = activeTab === item.id
                 return (
-                  <Link key={item.id} to={item.to} onClick={() => setNotice(null)} aria-current={active ? 'page' : undefined} className={`flex min-h-12 items-center gap-3 rounded-md px-3 py-3 text-left text-xs transition sm:text-sm ${active ? 'bg-[#F5EEE4] font-medium text-[#956336] lg:border-l-4 lg:border-[#A77B4C] lg:pl-2' : 'text-[#526058] hover:bg-[#FCFAF7] hover:text-[#183129]'}`}>
+                  <Link key={item.id} to={item.to} onClick={() => { setNotice(null); setIsAccountMenuOpen(false) }} aria-current={active ? 'page' : undefined} className={`flex min-h-12 items-center gap-3 rounded-md px-3 py-3 text-left text-xs transition sm:text-sm ${active ? 'bg-[#F5EEE4] font-medium text-[#956336] lg:border-l-4 lg:border-[#A77B4C] lg:pl-2' : 'text-[#526058] hover:bg-[#FCFAF7] hover:text-[#183129]'}`}>
                     <Icon size={20} strokeWidth={1.6} className="shrink-0" /><span>{item.label}</span>
                   </Link>
                 )
               })}
-              <button type="button" onClick={handleLogout} className="col-span-2 flex min-h-12 items-center gap-3 rounded-md px-3 py-3 text-left text-xs text-[#526058] transition hover:bg-[#FCFAF7] hover:text-[#9B5147] sm:col-span-1 sm:text-sm lg:col-span-1"><LogOut size={20} strokeWidth={1.6} />Logout</button>
+              <button type="button" onClick={handleLogout} className="flex min-h-12 items-center gap-3 rounded-md px-3 py-3 text-left text-xs text-[#526058] transition hover:bg-[#FCFAF7] hover:text-[#9B5147] sm:text-sm"><LogOut size={20} strokeWidth={1.6} />Logout</button>
             </nav>
           </aside>
 
@@ -349,6 +406,9 @@ export default function ManageProfile() {
                   loadingAddresses,
                   wishlist,
                   orders,
+                  ordersLoading,
+                  ordersError,
+                  onRetryOrders: () => setOrdersReloadKey((current) => current + 1),
                   loading,
                   onProfileSave: handleProfileSave,
                   onPasswordSave: handlePasswordSave,
