@@ -4,6 +4,7 @@ import RemoteImage from "../../components/store/RemoteImage";
 import ProductReviews from "../../components/store/ProductReviews";
 import YouMayAlsoLike from "../../components/store/YouMayAlsoLike";
 import CartActionButton from "../../components/store/CartActionButton";
+import CartSummaryBar from "../../components/store/CartSummaryBar";
 import {
   getProduct,
   getProductFaqs,
@@ -1024,7 +1025,7 @@ export default function ProductDetails() {
 
               <div className="relative min-h-52 overflow-hidden rounded-lg sm:min-h-0 lg:min-h-56">
                 <img
-                  src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1000&q=85"
+                  src="/images/banner-3.png"
                   alt="Elegant jewellery presentation"
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover"
@@ -1097,6 +1098,8 @@ export default function ProductDetails() {
       )}
 
       {/* Notification */}
+      <CartSummaryBar />
+
       {notification && (
         <div
           role="status"

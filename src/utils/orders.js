@@ -1,8 +1,32 @@
+export function getOrderStatusClass(status) {
+  switch (String(status).trim().toLowerCase()) {
+    case 'pending':
+      return 'bg-amber-100 text-amber-800 ring-amber-600/20'
+    case 'confirmed':
+      return 'bg-sky-100 text-sky-800 ring-sky-600/20'
+    case 'processing':
+      return 'bg-indigo-100 text-indigo-800 ring-indigo-600/20'
+    case 'shipped':
+      return 'bg-violet-100 text-violet-800 ring-violet-600/20'
+    case 'delivered':
+      return 'bg-green-100 text-green-800 ring-green-600/20'
+    case 'cancelled':
+    case 'canceled':
+    case 'failed':
+      return 'bg-red-100 text-red-800 ring-red-600/20'
+    case 'refunded':
+      return 'bg-gray-100 text-gray-700 ring-gray-500/20'
+    default:
+      return 'bg-slate-100 text-slate-700 ring-slate-500/20'
+  }
+}
+
 function mapOrder(order) {
   const items = order?.items ?? order?.Items
   const addresses = order?.addresses ?? order?.Addresses
   const payments = order?.payments ?? order?.Payments
   const statusHistory = order?.statusHistory ?? order?.StatusHistory
+  const offerUsages = order?.offerUsages ?? order?.OfferUsages
   return {
     id: order?.id ?? order?.Id,
     orderNumber: order?.orderNumber ?? order?.OrderNumber,
@@ -53,6 +77,19 @@ function mapOrder(order) {
           newStatus: history?.newStatus ?? history?.NewStatus,
           note: history?.note ?? history?.Note,
           createdAt: history?.createdAt ?? history?.CreatedAt,
+        }))
+      : [],
+    offerUsages: Array.isArray(offerUsages)
+      ? offerUsages.map((usage) => ({
+          id: usage?.id ?? usage?.Id,
+          offerId: usage?.offerId ?? usage?.OfferId,
+          offerName: usage?.offerName ?? usage?.OfferName,
+          offerCode: usage?.offerCode ?? usage?.OfferCode,
+          userId: usage?.userId ?? usage?.UserId,
+          guestEmail: usage?.guestEmail ?? usage?.GuestEmail,
+          guestPhoneNumber: usage?.guestPhoneNumber ?? usage?.GuestPhoneNumber,
+          discountAmount: usage?.discountAmount ?? usage?.DiscountAmount,
+          usedAt: usage?.usedAt ?? usage?.UsedAt,
         }))
       : [],
   }

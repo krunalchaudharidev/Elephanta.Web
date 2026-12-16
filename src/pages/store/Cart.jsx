@@ -382,7 +382,7 @@ export default function Cart() {
     <div className="min-h-screen bg-[#fcfaf7] text-[#17251f]">
       <section className="relative isolate min-h-[220px] overflow-hidden sm:min-h-[255px]">
         <img
-          src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=2000&q=90"
+          src="/images/banner-2.png"
           alt=""
           className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
         />
@@ -441,7 +441,7 @@ export default function Cart() {
               Discover something beautiful and find a piece that makes your next moment special.
             </p>
             <Link
-              to="/store/cart"
+              to="/store/products"
               className="mt-7 inline-flex items-center gap-3 bg-[#152c24] px-6 py-3.5 text-xs font-medium text-white transition hover:bg-[#a77b4c]"
             >
               Continue Shopping

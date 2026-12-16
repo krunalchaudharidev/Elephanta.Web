@@ -164,7 +164,7 @@ export default function ManageProfile() {
   }, [auth?.accessToken])
 
   useEffect(() => {
-    if (!auth?.accessToken || activeTab !== 'orders') return undefined
+    if (!auth?.accessToken || activeTab !== 'orders' || isOrderDetails) return undefined
     let active = true
 
     async function loadOrders() {
@@ -192,7 +192,7 @@ export default function ManageProfile() {
 
     loadOrders()
     return () => { active = false }
-  }, [activeTab, auth?.accessToken, navigate, ordersReloadKey])
+  }, [activeTab, auth?.accessToken, isOrderDetails, navigate, ordersReloadKey])
 
   useEffect(() => {
     try {

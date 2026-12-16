@@ -3,9 +3,10 @@ import { Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../../components/admin/shared/PageHeader'
 import { formatToIST } from '../../utils/date'
+import { getOrderStatusClass } from '../../utils/orders'
 import { getAdminOrders } from '../../services/orderapi'
 
-const orderFilters = ['All', 'Processing', 'Shipped', 'Delivered']
+const orderFilters = ['All', 'Processing', 'Shipped', 'Delivered', 'Cancelled']
 const pageSizes = [10, 20, 30, 50, 100]
 
 function formatCurrency(value, currency = 'INR') {
@@ -29,7 +30,7 @@ function read(order, field) {
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState([])
-  const [filter, setFilter] = useState('All')
+  const [filter, setFilter] = useState('Processing')
   const [pageNumber, setPageNumber] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [totalCount, setTotalCount] = useState(0)
@@ -148,6 +149,7 @@ export default function AdminOrders() {
               const status = read(order, 'status') || 'Unknown'
               const currency = read(order, 'currency') || 'INR'
               const customer = read(order, 'userName') ||
+                read(order, 'guestName') ||
                 read(order, 'guestEmail') ||
                 read(order, 'guestPhoneNumber') ||
                 'Guest'
@@ -158,9 +160,15 @@ export default function AdminOrders() {
                   </td>
                   <td className="px-4 py-4 text-sm text-gray-700">
                     <div>{customer}</div>
-                    {read(order, 'userId') && <div className="mt-1 text-xs text-gray-500">Customer account</div>}
+                    <div className="mt-1 text-xs text-gray-500">
+                      {read(order, 'userId') ? 'Customer account' : 'Guest'}
+                    </div>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-700">{status}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-sm">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getOrderStatusClass(status)}`}>
+                      {status}
+                    </span>
+                  </td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
                     {formatCurrency(read(order, 'totalAmount'), currency)}
                   </td>

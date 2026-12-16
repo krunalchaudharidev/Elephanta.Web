@@ -440,7 +440,7 @@ export default function ContactUs() {
 
             <div className="overflow-hidden rounded-xl bg-[#f1e8dc]">
               <img
-                src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1000&q=85"
+                src="/images/banner-3.png"
                 alt="Elegant jewellery details"
                 loading="lazy"
                 className="h-64 w-full object-cover sm:h-80"

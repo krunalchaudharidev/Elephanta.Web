@@ -31,7 +31,7 @@ export default function AboutUs() {
     <div className="min-h-screen overflow-hidden bg-[#fcfaf7] text-[#17251f]">
       <section className="relative isolate flex min-h-[440px] items-center overflow-hidden sm:min-h-[520px] lg:min-h-[590px]">
         <img
-          src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=2000&q=90"
+          src="/images/banner-3.png"
           alt="Jewellery crafted with attention to detail"
           className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
         />
@@ -66,7 +66,7 @@ export default function AboutUs() {
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 sm:px-10 sm:py-20 lg:grid-cols-2 lg:gap-20 lg:px-14 lg:py-24">
         <div className="relative">
           <img
-            src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1100&q=90"
+            src="/images/banner-2.png"
             alt="Fine jewellery with elegant gold detailing"
             loading="lazy"
             className="aspect-[4/4.2] w-full rounded-sm object-cover"
@@ -106,7 +106,7 @@ export default function AboutUs() {
 
       <section className="relative isolate overflow-hidden bg-[#102923]">
         <img
-          src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1800&q=85"
+          src="/images/banner-4.png"
           alt=""
           loading="lazy"
           className="absolute inset-0 -z-20 h-full w-full object-cover opacity-30"
@@ -173,7 +173,7 @@ export default function AboutUs() {
           </div>
           <div className="order-1 lg:order-2">
             <img
-              src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1200&q=90"
+              src="/images/banner-4.png"
               alt="Elegant ring showcasing fine jewellery details"
               loading="lazy"
               className="aspect-[5/4] w-full rounded-sm object-cover"

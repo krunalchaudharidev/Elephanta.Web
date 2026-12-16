@@ -8,6 +8,7 @@ import {
 } from "../../services/wishlistapi";
 import RemoteImage from "../../components/store/RemoteImage";
 import CartActionButton from "../../components/store/CartActionButton";
+import CartSummaryBar from "../../components/store/CartSummaryBar";
 import {
   getCartItemsForProducts,
   getCartSessionId,
@@ -916,6 +917,8 @@ export default function ProductListing() {
           </section>
         </div>
       </main>
+
+      <CartSummaryBar />
 
       {notification && (
         <div

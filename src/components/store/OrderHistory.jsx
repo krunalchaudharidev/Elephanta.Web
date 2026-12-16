@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, PackageOpen } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { getMyOrders } from '../../services/orderapi'
-import { mapOrders } from '../../utils/orders'
+import { getOrderStatusClass, mapOrders } from '../../utils/orders'
 
 const orderFilters = [
   { id: 'All', label: 'All Orders' },
@@ -71,11 +71,8 @@ export default function OrderHistory() {
       <div className="mt-5 overflow-x-auto border-b border-[#DEDCD6]">
         <div className="flex min-w-max">
           {orderFilters.map((item) => {
-            const count = item.id === 'All'
-              ? orders.length
-              : orders.filter((order) => String(order.status || '').toLowerCase() === item.id.toLowerCase()).length
             const active = filter === item.id
-            return <button key={item.id} type="button" onClick={() => setFilter(item.id)} aria-pressed={active} className={`border-b-2 px-4 py-3 text-xs transition ${active ? 'border-[#A77B4C] font-medium text-[#956336]' : 'border-transparent text-[#718078] hover:text-[#183129]'}`}>{item.label} ({count})</button>
+            return <button key={item.id} type="button" onClick={() => setFilter(item.id)} aria-pressed={active} className={`border-b-2 px-4 py-3 text-xs transition ${active ? 'border-[#A77B4C] font-medium text-[#956336]' : 'border-transparent text-[#718078] hover:text-[#183129]'}`}>{item.label}</button>
           })}
         </div>
       </div>
@@ -110,11 +107,6 @@ export default function OrderHistory() {
           {filteredOrders.map((order) => {
             const orderId = order.id ?? order.orderId
             const status = String(order.status || 'Processing')
-            const statusClass = status.toLowerCase() === 'delivered'
-              ? 'bg-[#E4F1E5] text-[#347048]'
-              : status.toLowerCase() === 'shipped'
-                ? 'bg-[#E4F0F8] text-[#346A91]'
-                : 'bg-[#FCF0DE] text-[#98632A]'
             return (
               <article key={orderId} className="rounded-md border border-[#E9E1D7] px-4 py-4 sm:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEE8DF] pb-3">
@@ -123,7 +115,7 @@ export default function OrderHistory() {
                     <p className="mt-1 text-[11px] text-[#879087]">{orderDate(order.createdAt || order.orderDate)}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`rounded-full px-3 py-1 text-[10px] font-medium capitalize ${statusClass}`}>{status}</span>
+                    <span className={`rounded-full px-3 py-1 text-[10px] font-medium capitalize ring-1 ring-inset ${getOrderStatusClass(status)}`}>{status}</span>
                     <Link to={`/manage-profile/orders/${orderId}`} className="inline-flex items-center gap-1 text-[11px] font-medium text-[#956336] hover:text-[#183129]">View Details<ChevronRight size={14} /></Link>
                   </div>
                 </div>

@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import { ChevronLeft, CreditCard, MapPin, PackageOpen } from 'lucide-react'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { formatPrice } from '../../lib/utils'
+import { getMyOrder } from '../../services/orderapi'
+import { getOrderStatusClass, mapOrders } from '../../utils/orders'
 
 function formatDateTime(value) {
   if (!value) return 'Date unavailable'
@@ -14,20 +17,55 @@ function formatDateTime(value) {
 }
 
 export default function OrderDetails() {
-  const { orders, ordersLoading } = useOutletContext()
   const { orderId } = useParams()
-  const order = orders.find((item) => String(item.id ?? item.orderId) === orderId)
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  if (!order && ordersLoading) {
+  useEffect(() => {
+    let active = true
+
+    async function loadOrder() {
+      setLoading(true)
+      setError('')
+      setOrder(null)
+      try {
+        const response = await getMyOrder(orderId)
+        const result = response?.order ?? response?.Order ?? response
+        if (!result || typeof result !== 'object') {
+          throw new Error('Order not found.')
+        }
+        if (active) setOrder(mapOrders([result])[0])
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError?.body?.message ??
+              requestError?.body?.Message ??
+              requestError?.message ??
+              'Unable to load order details.'
+          )
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadOrder()
+    return () => { active = false }
+  }, [orderId])
+
+  if (loading) {
     return <p role="status" className="py-10 text-center text-sm text-[#7A857E]">Loading order details...</p>
   }
 
-  if (!order) {
+  if (error || !order) {
     return (
       <div className="py-8 text-center">
         <PackageOpen size={32} strokeWidth={1.5} className="mx-auto text-[#A77B4C]" />
-        <h2 className="mt-4 font-serif text-2xl">Order not found</h2>
-        <p className="mt-2 text-sm text-[#7A857E]">This order is not available in your account.</p>
+        <h2 className="mt-4 font-serif text-2xl">{error ? 'Unable to load order' : 'Order not found'}</h2>
+        <p role={error ? 'alert' : undefined} className="mt-2 text-sm text-[#7A857E]">
+          {error || 'This order is not available in your account.'}
+        </p>
         <Link to="/manage-profile/orders" className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-[#99683B] underline underline-offset-4"><ChevronLeft size={15} />Back to Order History</Link>
       </div>
     )
@@ -37,13 +75,8 @@ export default function OrderDetails() {
   const addresses = Array.isArray(order.addresses) ? order.addresses : []
   const payments = Array.isArray(order.payments) ? order.payments : []
   const statusHistory = Array.isArray(order.statusHistory) ? order.statusHistory : []
+  const offerUsages = Array.isArray(order.offerUsages) ? order.offerUsages : []
   const status = String(order.status || 'Processing')
-  const statusClass = status.toLowerCase() === 'delivered'
-    ? 'bg-[#E4F1E5] text-[#347048]'
-    : status.toLowerCase() === 'shipped'
-      ? 'bg-[#E4F0F8] text-[#346A91]'
-      : 'bg-[#FCF0DE] text-[#98632A]'
-
   return (
     <div>
       <Link to="/manage-profile/orders" className="inline-flex items-center gap-1 text-xs font-medium text-[#956336] hover:text-[#183129]"><ChevronLeft size={15} />Back to Order History</Link>
@@ -52,7 +85,7 @@ export default function OrderDetails() {
           <h2 className="font-serif text-2xl">Order #{order.orderNumber || order.id || order.orderId}</h2>
           <p className="mt-1 text-sm text-[#7A857E]">Placed {formatDateTime(order.createdAt || order.orderDate)}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${statusClass}`}>{status}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ring-1 ring-inset ${getOrderStatusClass(status)}`}>{status}</span>
       </div>
 
       <section className="mt-6">
@@ -128,6 +161,28 @@ export default function OrderDetails() {
           </div>
         ) : (
           <p className="mt-3 rounded-md bg-[#FCFAF7] p-4 text-sm text-[#7A857E]">No payment details available.</p>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <h3 className="font-serif text-xl">Offer Usage</h3>
+        {offerUsages.length ? (
+          <div className="mt-3 space-y-3">
+            {offerUsages.map((usage, index) => (
+              <article key={usage.id || usage.offerId || index} className="rounded-md border border-[#E9E1D7] p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">{usage.offerName || 'Offer'}</p>
+                    <p className="mt-1 text-xs text-[#7A857E]">{usage.offerCode || 'Code unavailable'}</p>
+                  </div>
+                  <p className="text-sm font-semibold">-{formatPrice(usage.discountAmount)}</p>
+                </div>
+                <p className="mt-2 text-xs text-[#7A857E]">Used {formatDateTime(usage.usedAt)}</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 rounded-md bg-[#FCFAF7] p-4 text-sm text-[#7A857E]">No offer usage recorded for this order.</p>
         )}
       </section>
 

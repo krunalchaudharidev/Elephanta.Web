@@ -772,7 +772,7 @@ export default function Checkout() {
     <div className="bg-[#fcfaf7] text-[#172923]">
       <section className="relative isolate min-h-[220px] overflow-hidden sm:min-h-[255px]">
         <img
-          src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=2000&q=90"
+          src="/images/banner-2.png"
           alt=""
           className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
         />

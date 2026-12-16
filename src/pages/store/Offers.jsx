@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RemoteImage from '../../components/store/RemoteImage'
+import CartSummaryBar from '../../components/store/CartSummaryBar'
 import { searchOffers } from '../../services/offerapi'
 import { formatToIST } from '../../utils/date'
 
@@ -160,6 +161,7 @@ export default function StoreOffers() {
           </>
         )}
       </div>
+      <CartSummaryBar />
     </section>
   )
 }

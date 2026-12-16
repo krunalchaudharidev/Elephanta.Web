@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import RemoteImage from "../../components/store/RemoteImage";
+import CartSummaryBar from "../../components/store/CartSummaryBar";
 import { getCategories, searchProducts } from "../../services/productapi";
 import {
   addToWishlist,
@@ -37,8 +38,7 @@ const slides = [
     subtitle: "It's a Legacy",
     description:
       "Discover exquisite designs that celebrate your unique story. Crafted with passion, for every precious moment.",
-    image:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=90",
+    image: "/images/banner-1.png",
     button: "Explore Collections",
   },
   {
@@ -47,8 +47,7 @@ const slides = [
     subtitle: "Made to Treasure",
     description:
       "Discover thoughtfully crafted pieces that make every celebration unforgettable.",
-    image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=2000&q=90",
+    image: "/images/banner-2.png",
     button: "Discover More",
   },
   {
@@ -57,8 +56,7 @@ const slides = [
     subtitle: "Forever Yours",
     description:
       "From everyday favourites to extraordinary occasions, find jewellery that feels like you.",
-    image:
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=2000&q=90",
+    image: "/images/banner-3.png",
     button: "Shop Jewellery",
   },
 ];
@@ -600,7 +598,7 @@ export default function StoreHome() {
       {/* Brand story banner */}
       <section className="relative isolate overflow-hidden bg-[#102923]">
         <img
-          src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1800&q=85"
+          src="/images/story-image.png"
           alt=""
           loading="lazy"
           className="absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-60"
@@ -684,6 +682,8 @@ export default function StoreHome() {
           )}
         </div>
       </section>
+
+      <CartSummaryBar />
 
       {notification && (
         <div
