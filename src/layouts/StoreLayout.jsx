@@ -445,6 +445,7 @@ export default function StoreLayout() {
               <li><Link to="/store/products" className="hover:text-white">All Jewellery</Link></li>
               <li><Link to="/store/collections" className="hover:text-white">Collections</Link></li>
               <li><Link to="/store/offers" className="hover:text-white">Special Offers</Link></li>
+              <li><Link to="/store/track-order" className="hover:text-white">Track Order</Link></li>
             </ul>
           </div>
           <div>

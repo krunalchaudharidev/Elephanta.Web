@@ -1,11 +1,20 @@
 import { ArrowRight, Clock3, MapPin, PackageCheck, ShieldCheck, Truck, ChevronDown } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getWebsiteSetting } from '../../services/websitesettingsapi'
+
+const DEFAULT_FREE_SHIPPING_THRESHOLD = 2000
+
+const formatPrice = (price) => new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+}).format(price)
 
 const shippingHighlights = [
   {
     icon: Truck,
     title: 'Free Shipping',
-    description: 'Complimentary delivery on orders above ₹2,000.',
   },
   {
     icon: Clock3,
@@ -24,7 +33,7 @@ const shippingHighlights = [
   },
 ]
 
-const shippingSections = [
+const getShippingSections = (formattedThreshold) => [
   {
     number: '01',
     title: 'Order Processing',
@@ -37,7 +46,7 @@ const shippingSections = [
     number: '02',
     title: 'Shipping Charges',
     paragraphs: [
-      'We offer free standard shipping on orders above ₹2,000. For orders below ₹2,000, shipping charges, if applicable, will be displayed at checkout before you place your order.',
+      `We offer free standard shipping on orders above ${formattedThreshold}. For orders below ${formattedThreshold}, shipping charges, if applicable, will be displayed at checkout before you place your order.`,
       'Any applicable additional delivery charges will be communicated clearly during checkout.',
     ],
   },
@@ -76,6 +85,40 @@ const shippingSections = [
 ]
 
 export default function Shipping() {
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(
+    DEFAULT_FREE_SHIPPING_THRESHOLD
+  )
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadWebsiteSettings() {
+      try {
+        const settings = await getWebsiteSetting()
+        const threshold =
+          settings?.freeShippingOnOrdersAbove ??
+          settings?.FreeShippingOnOrdersAbove
+        if (threshold !== undefined && threshold !== null) {
+          const value = Number(threshold)
+          if (!cancelled && Number.isFinite(value) && value >= 0) {
+            setFreeShippingThreshold(value)
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to load website settings for shipping policy.', error)
+        }
+      }
+    }
+
+    loadWebsiteSettings()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const shippingSections = getShippingSections(formatPrice(freeShippingThreshold))
+
   return (
     <div className="min-h-screen bg-[#FCFAF7] text-[#183129]">
       <section className="border-b border-[#E9E1D7] bg-[#F5EEE4]">
@@ -103,7 +146,11 @@ export default function Shipping() {
               </div>
               <div>
                 <h2 className="text-xs font-semibold uppercase tracking-[0.07em]">{title}</h2>
-                <p className="mt-2 text-xs leading-5 text-[#7A857E]">{description}</p>
+                <p className="mt-2 text-xs leading-5 text-[#7A857E]">
+                  {title === 'Free Shipping'
+                    ? `Complimentary delivery on orders above ${formatPrice(freeShippingThreshold)}.`
+                    : description}
+                </p>
               </div>
             </div>
           ))}
