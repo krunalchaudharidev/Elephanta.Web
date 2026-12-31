@@ -27,10 +27,14 @@ function mapOrder(order) {
   const payments = order?.payments ?? order?.Payments
   const statusHistory = order?.statusHistory ?? order?.StatusHistory
   const offerUsages = order?.offerUsages ?? order?.OfferUsages
+  const returnRequestStatus = order?.returnRequestStatus ?? order?.ReturnRequestStatus
+  const returnRequests = order?.returnRequests ?? order?.ReturnRequests
   return {
     id: order?.id ?? order?.Id,
     orderNumber: order?.orderNumber ?? order?.OrderNumber,
     status: order?.status ?? order?.Status ?? 'Processing',
+    hasReturnRequest: order?.hasReturnRequest ?? order?.HasReturnRequest ?? Boolean(returnRequestStatus),
+    returnRequestStatus,
     subtotal: order?.subtotal ?? order?.Subtotal,
     discountAmount: order?.discountAmount ?? order?.DiscountAmount,
     taxAmount: order?.taxAmount ?? order?.TaxAmount,
@@ -40,6 +44,7 @@ function mapOrder(order) {
     createdAt: order?.createdAt ?? order?.CreatedAt,
     items: Array.isArray(items)
       ? items.map((item) => ({
+          id: item?.id ?? item?.Id ?? item?.orderItemId ?? item?.OrderItemId,
           productId: item?.productId ?? item?.ProductId,
           name: item?.productName ?? item?.ProductName ?? 'Product',
           productSku: item?.productSku ?? item?.ProductSku,
@@ -78,6 +83,39 @@ function mapOrder(order) {
           note: history?.note ?? history?.Note,
           createdAt: history?.createdAt ?? history?.CreatedAt,
         }))
+      : [],
+    returnRequests: Array.isArray(returnRequests)
+      ? returnRequests.map((request) => {
+          const returnItems = request?.items ?? request?.Items
+          return {
+            id: request?.id ?? request?.Id,
+            returnNumber: request?.returnNumber ?? request?.ReturnNumber,
+            status: request?.status ?? request?.Status,
+            totalRefundAmount: request?.totalRefundAmount ?? request?.TotalRefundAmount,
+            refundMethod: request?.refundMethod ?? request?.RefundMethod,
+            customerUpiId: request?.customerUpiId ?? request?.CustomerUpiId,
+            shiprocketReverseAwb: request?.shiprocketReverseAwb ?? request?.ShiprocketReverseAwb,
+            createdAt: request?.createdAt ?? request?.CreatedAt,
+            items: Array.isArray(returnItems)
+              ? returnItems.map((item) => {
+                  const mediaIds = item?.proofMediaIds ?? item?.ProofMediaIds
+                  return {
+                    id: item?.id ?? item?.Id,
+                    orderItemId: item?.orderItemId ?? item?.OrderItemId,
+                    productName: item?.productName ?? item?.ProductName ?? 'Product',
+                    productSku: item?.productSku ?? item?.ProductSku,
+                    quantity: item?.quantity ?? item?.Quantity,
+                    reason: item?.reason ?? item?.Reason,
+                    customerComments: item?.customerComments ?? item?.CustomerComments,
+                    proofMediaIds: Array.isArray(mediaIds) ? mediaIds : [],
+                    itemStatus: item?.itemStatus ?? item?.ItemStatus,
+                    refundAmount: item?.refundAmount ?? item?.RefundAmount,
+                    rejectionOrQcReason: item?.rejectionOrQcReason ?? item?.RejectionOrQcReason,
+                  }
+                })
+              : [],
+          }
+        })
       : [],
     offerUsages: Array.isArray(offerUsages)
       ? offerUsages.map((usage) => ({

@@ -10,6 +10,17 @@ export default function TrackOrder() {
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const isCancelled = trackingData?.shipmentStatus?.toLowerCase() === 'cancelled'
+  const orderStatus =
+    trackingData?.orderStatus ??
+    trackingData?.OrderStatus ??
+    trackingData?.shipmentStatus ??
+    trackingData?.ShipmentStatus
+  const canReturnOrder = String(orderStatus || '').trim().toLowerCase() === 'delivered'
+  const returnRequestStatus =
+    trackingData?.returnRequestStatus ??
+    trackingData?.ReturnRequestStatus ??
+    trackingData?.order?.returnRequestStatus ??
+    trackingData?.Order?.ReturnRequestStatus
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -140,12 +151,48 @@ export default function TrackOrder() {
                   </span>
                   <h2 className="mt-3 font-serif text-2xl">Order #{trackingData.orderNumber || orderNumber.trim()}</h2>
                 </div>
-                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ${
-                  isCancelled ? 'bg-red-50 text-red-700' : 'bg-[#E4F0F8] text-[#346A91]'
-                }`}>
-                  {isCancelled ? <CircleX size={15} /> : <Truck size={15} />}
-                  {trackingData.shipmentStatus || 'Status unavailable'}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ${
+                    isCancelled ? 'bg-red-50 text-red-700' : 'bg-[#E4F0F8] text-[#346A91]'
+                  }`}>
+                    {isCancelled ? <CircleX size={15} /> : <Truck size={15} />}
+                    {trackingData.shipmentStatus || 'Status unavailable'}
+                  </span>
+                  {returnRequestStatus && (
+                    <span className="inline-flex items-center rounded-full bg-[#F5EEE4] px-3 py-1.5 text-xs font-medium text-[#956336]">
+                      Return Status: {returnRequestStatus}
+                    </span>
+                  )}
+                  {canReturnOrder && (
+                    <Link
+                      to={`/store/return-order/${encodeURIComponent(trackingData.orderNumber || orderNumber.trim())}`}
+                      state={{
+                        orderId: trackingData.orderId ?? trackingData.OrderId ?? trackingData.id ?? trackingData.Id ?? trackingData.order?.orderId ?? trackingData.order?.id ?? trackingData.Order?.OrderId ?? trackingData.Order?.Id,
+                        orderNumber: trackingData.orderNumber || orderNumber.trim(),
+                        customerEmail: trackingData.customerEmail ?? trackingData.CustomerEmail ??
+                          (contact.trim().includes('@') ? contact.trim() : ''),
+                        customerPhoneNumber: trackingData.customerPhoneNumber ?? trackingData.CustomerPhoneNumber ??
+                          (!contact.trim().includes('@') ? contact.trim() : ''),
+                        items: trackingData.items ?? trackingData.Items ?? trackingData.orderItems ?? trackingData.OrderItems ?? trackingData.order?.items ?? trackingData.Order?.Items ?? [],
+                        paymentMethods: [
+                          trackingData.paymentMethod ?? trackingData.PaymentMethod,
+                          trackingData.paymentMode ?? trackingData.PaymentMode,
+                          trackingData.paymentType ?? trackingData.PaymentType,
+                          trackingData.payment?.paymentMethod ?? trackingData.Payment?.PaymentMethod,
+                          trackingData.order?.paymentMethod ?? trackingData.Order?.PaymentMethod,
+                          ...(Array.isArray(trackingData.payments ?? trackingData.Payments)
+                            ? (trackingData.payments ?? trackingData.Payments).map((payment) => payment.paymentMethod ?? payment.PaymentMethod)
+                            : []),
+                        ].filter(Boolean),
+                        isCod: trackingData.isCod ?? trackingData.IsCod ?? trackingData.isCashOnDelivery ?? trackingData.IsCashOnDelivery,
+                        returnTo: '/store/track-order',
+                      }}
+                      className="inline-flex items-center justify-center rounded-md border border-[#A77B4C] px-4 py-2 text-xs font-medium text-[#956336] transition hover:bg-[#F5EEE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B4C] focus-visible:ring-offset-2"
+                    >
+                      Return Order
+                    </Link>
+                  )}
+                </div>
               </div>
 
               {!isCancelled && trackingData.shipmentStatus !== 'Delivered' && (

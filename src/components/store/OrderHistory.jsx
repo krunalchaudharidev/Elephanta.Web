@@ -107,6 +107,9 @@ export default function OrderHistory() {
           {filteredOrders.map((order) => {
             const orderId = order.id ?? order.orderId
             const status = String(order.status || 'Processing')
+            const isDelivered = status.trim().toLowerCase() === 'delivered'
+            const hasReturnRequest = order.hasReturnRequest || order.returnRequestStatus
+            const returnStatus = order.returnRequestStatus || 'Request Generated'
             return (
               <article key={orderId} className="rounded-md border border-[#E9E1D7] px-4 py-4 sm:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEE8DF] pb-3">
@@ -114,8 +117,28 @@ export default function OrderHistory() {
                     <h3 className="text-sm font-semibold">Order #{order.orderNumber || orderId || '—'}</h3>
                     <p className="mt-1 text-[11px] text-[#879087]">{orderDate(order.createdAt || order.orderDate)}</p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-full px-3 py-1 text-[10px] font-medium capitalize ring-1 ring-inset ${getOrderStatusClass(status)}`}>{status}</span>
+                    {hasReturnRequest && (
+                      <span className="rounded-full bg-[#F5EEE4] px-3 py-1 text-[10px] font-medium text-[#956336] ring-1 ring-inset ring-[#A77B4C]/20">
+                        Return Status: {returnStatus}
+                      </span>
+                    )}
+                    {isDelivered && (
+                      <Link
+                        to={`/store/return-order/${encodeURIComponent(order.orderNumber || orderId)}`}
+                        state={{
+                          orderId,
+                          orderNumber: order.orderNumber || orderId,
+                          items: order.items || [],
+                          paymentMethods: (order.payments || []).map((payment) => payment.paymentMethod).filter(Boolean),
+                          returnTo: `/manage-profile/orders/${orderId}`,
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#956336] hover:text-[#183129]"
+                      >
+                        Return Order
+                      </Link>
+                    )}
                     <Link to={`/manage-profile/orders/${orderId}`} className="inline-flex items-center gap-1 text-[11px] font-medium text-[#956336] hover:text-[#183129]">View Details<ChevronRight size={14} /></Link>
                   </div>
                 </div>

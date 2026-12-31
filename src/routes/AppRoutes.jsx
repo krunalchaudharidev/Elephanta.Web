@@ -14,6 +14,7 @@ import WebsiteSettings from '../pages/admin/WebsiteSettings'
 import AdminCommonFaqs from '../pages/admin/CommonFaqs'
 import AdminCustomers from '../pages/admin/Customers'
 import AdminOrders from '../pages/admin/Orders'
+import AdminReturnOrders from '../pages/admin/ReturnOrders'
 import AdminOrderDetails from '../pages/admin/OrderDetails'
 import StoreLogin from '../pages/store/Login'
 import StoreRegister from '../pages/store/Register'
@@ -36,6 +37,7 @@ import StoreContact from '../pages/store/Contact'
 import StoreShipping from '../pages/store/Shipping'
 import StoreOffers from '../pages/store/Offers'
 import StoreTrackOrder from '../pages/store/TrackOrder'
+import ReturnOrder from '../pages/store/ReturnOrder'
 import { loadAdminAuth, clearAdminAuth, refreshToken, saveAdminAuth } from '../services/authapi'
 import { useEffect, useState } from 'react'
 
@@ -118,6 +120,7 @@ export default function AppRoutes() {
           <Route path="collections" element={<StoreCollections />} />
           <Route path="offers" element={<StoreOffers />} />
           <Route path="track-order" element={<StoreTrackOrder />} />
+          <Route path="return-order/:orderNumber" element={<ReturnOrder />} />
           <Route path="contact" element={<Navigate to="/contact" replace />} />
           <Route path="shipping" element={<Navigate to="/shipping-policy" replace />} />
           <Route path="shipping-policy" element={<Navigate to="/shipping-policy" replace />} />
@@ -142,6 +145,7 @@ export default function AppRoutes() {
           <Route path="common-faqs" element={<AdminCommonFaqs />} />
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="orders" element={<AdminOrders />} />
+          <Route path="return-orders" element={<AdminReturnOrders />} />
           <Route path="orders/:orderId" element={<AdminOrderDetails />} />
         </Route>
 

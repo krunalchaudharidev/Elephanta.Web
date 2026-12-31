@@ -8,6 +8,7 @@ import {
 } from './api'
 
 const ADMIN_ORDERS_ENDPOINT = '/api/Order/admin/orders'
+const ADMIN_RETURN_REQUESTS_ENDPOINT = '/api/Order/admin/return-requests'
 const ADMIN_CANCEL_ORDER_ENDPOINT = '/api/Order/cancel-order'
 const ADMIN_CREATE_SHIPROCKET_ORDER_ENDPOINT = '/api/Order/create-shiprocket-order'
 const ADMIN_DOWNLOAD_LABEL_ENDPOINT = '/api/Order/download-label'
@@ -57,6 +58,30 @@ export async function getAdminOrders(filter = 'All', pageNumber = 1, pageSize = 
   return adminApiGet(`${ADMIN_ORDERS_ENDPOINT}?${query.toString()}`)
 }
 
+export async function getAdminReturnRequests(pageNumber = 1, pageSize = 10, status = null) {
+  const query = new URLSearchParams({
+    pageNumber: String(pageNumber),
+    pageSize: String(pageSize),
+  })
+  if (status != null) query.set('status', status)
+
+  return adminApiGet(`${ADMIN_RETURN_REQUESTS_ENDPOINT}?${query.toString()}`)
+}
+
+export async function acceptAdminReturnRequest(returnRequestId) {
+  return adminApiPost(
+    `${ADMIN_RETURN_REQUESTS_ENDPOINT}/${encodeURIComponent(returnRequestId)}/accept`,
+    undefined
+  )
+}
+
+export async function rejectAdminReturnRequest(returnRequestId, reason) {
+  return adminApiPost(
+    `${ADMIN_RETURN_REQUESTS_ENDPOINT}/${encodeURIComponent(returnRequestId)}/reject`,
+    { reason }
+  )
+}
+
 export async function getAdminOrder(orderId) {
   return adminApiGet(`${ADMIN_ORDERS_ENDPOINT}/${encodeURIComponent(orderId)}`)
 }
@@ -101,6 +126,13 @@ export async function getMyOrders(filter = 'All') {
 
 export async function getMyOrder(orderId) {
   return customerApiGet(`${MY_ORDERS_ENDPOINT}/${encodeURIComponent(orderId)}`)
+}
+
+export async function createOrderReturnRequest(orderId, payload) {
+  return customerApiPost(
+    `/api/Order/${encodeURIComponent(orderId)}/return-requests`,
+    payload
+  )
 }
 
 export async function getCourierServiceability(payload) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../../components/admin/shared/PageHeader'
+import OrderTabs from '../../components/admin/shared/OrderTabs'
 import { formatToIST } from '../../utils/date'
 import { getOrderStatusClass } from '../../utils/orders'
 import { getAdminOrders } from '../../services/orderapi'
@@ -93,6 +94,7 @@ export default function AdminOrders() {
           { label: 'Orders' },
         ]}
       />
+      <OrderTabs />
       <p className="mb-6 text-sm text-gray-500">Review customer orders and their fulfillment status.</p>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
