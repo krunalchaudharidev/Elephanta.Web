@@ -15,6 +15,7 @@ import AdminCommonFaqs from '../pages/admin/CommonFaqs'
 import AdminCustomers from '../pages/admin/Customers'
 import AdminOrders from '../pages/admin/Orders'
 import AdminReturnOrders from '../pages/admin/ReturnOrders'
+import AdminReturnOrderDetails from '../pages/admin/ReturnOrderDetails'
 import AdminOrderDetails from '../pages/admin/OrderDetails'
 import StoreLogin from '../pages/store/Login'
 import StoreRegister from '../pages/store/Register'
@@ -146,6 +147,7 @@ export default function AppRoutes() {
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="return-orders" element={<AdminReturnOrders />} />
+          <Route path="return-orders/:returnRequestId" element={<AdminReturnOrderDetails />} />
           <Route path="orders/:orderId" element={<AdminOrderDetails />} />
         </Route>
 

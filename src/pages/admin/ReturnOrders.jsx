@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Eye } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import PageHeader from '../../components/admin/shared/PageHeader'
 import OrderTabs from '../../components/admin/shared/OrderTabs'
 import { getAdminReturnRequests } from '../../services/orderapi'
@@ -116,11 +118,12 @@ export default function AdminReturnOrders() {
               <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Items</th>
               <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Refund Amount</th>
               <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Created</th>
+              <th scope="col" className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 bg-white">
             {loading ? (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-gray-500">Loading return requests...</td></tr>
+              <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-500">Loading return requests...</td></tr>
             ) : returnRequests.length ? returnRequests.map((request, index) => {
               const id = read(request, 'id')
               const returnNumber = read(request, 'returnNumber')
@@ -144,10 +147,21 @@ export default function AdminReturnOrders() {
                   <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-700">{itemCount}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-700">{formatCurrency(read(request, 'totalRefundAmount'))}</td>
                   <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-600">{formatToIST(read(request, 'createdAt'))}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-right">
+                    <Link
+                      to={`/admin/return-orders/${encodeURIComponent(id)}`}
+                      state={{ returnRequest: request }}
+                      aria-label={`View return request ${returnNumber || id}`}
+                      title="View return request details"
+                      className="inline-flex rounded p-2 text-indigo-600 hover:bg-indigo-50"
+                    >
+                      <Eye size={18} />
+                    </Link>
+                  </td>
                 </tr>
               )
             }) : (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-gray-500">No return requests found.</td></tr>
+              <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-500">No return requests found.</td></tr>
             )}
           </tbody>
         </table>

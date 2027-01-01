@@ -15,6 +15,7 @@ const ADMIN_DOWNLOAD_LABEL_ENDPOINT = '/api/Order/download-label'
 const ADMIN_DOWNLOAD_MANIFEST_ENDPOINT = '/api/Order/download-manifest'
 const ADMIN_DOWNLOAD_INVOICE_ENDPOINT = '/api/Order/download-invoice'
 const ADMIN_READY_TO_SHIP_ENDPOINT = '/api/Order/ready-to-ship'
+const ADMIN_RETURN_READY_TO_SHIP_ENDPOINT = '/api/Order/ready-to-ship/return'
 const COURIER_SERVICEABILITY_ENDPOINT = '/api/Order/courier-serviceability'
 const MY_ORDERS_ENDPOINT = '/api/Order/my-orders'
 const SHIPMENT_TRACKING_ENDPOINT = '/api/Order/tracking/shipment'
@@ -103,6 +104,13 @@ export async function createShiprocketOrder(orderId) {
 export async function markOrderReadyToShip(orderId) {
   return adminApiPost(
     `${ADMIN_READY_TO_SHIP_ENDPOINT}/${encodeURIComponent(orderId)}`,
+    undefined
+  )
+}
+
+export async function markReturnOrderReadyToShip(returnRequestId) {
+  return adminApiPost(
+    `${ADMIN_RETURN_READY_TO_SHIP_ENDPOINT}/${encodeURIComponent(returnRequestId)}`,
     undefined
   )
 }
